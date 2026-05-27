@@ -11,8 +11,8 @@
 ### 1. Клонировать репозиторий
 
 ```bash
-git clone <url-репозитория>
-cd <папка-проекта>
+git clone https://github.com/Nikita-Egunov/kwork-auto
+cd kwork-auto
 ```
 
 ### 2. Запустить проект
@@ -37,13 +37,13 @@ docker compose -f docker-compose.dev.yml up
 #### Для продакшена (тестирование сборки)
 
 ```bash
-make prod
+make build-prod
 ```
 
 или:
 
 ```bash
-docker compose -f docker-compose.prod.yml up -d
+docker compose -f docker-compose.prod.yml up --build -d
 ```
 
 ## Доступные команды
@@ -51,7 +51,7 @@ docker compose -f docker-compose.prod.yml up -d
 ### С Makefile
 
 | Команда | Описание |
-|---------|----------|
+|------------|---------------------------------------------|
 | `make dev` | Запустить разработку (с логами в терминале) |
 | `make dev-d` | Запустить разработку в фоне |
 | `make build-dev` | Пересобрать и запустить разработку |
@@ -105,15 +105,3 @@ project/
 | Продакшен (фронт) | <http://localhost:5173>  |
 | Продакшен (бэк) | <http://localhost:8000> |
 
-## Полезные команды
-
-```bash
-# Посмотреть логи конкретного сервиса
-docker compose -f docker-compose.dev.yml logs -f frontend
-
-# Закрыть все контейнеры и удалить volumes
-docker compose -f docker-compose.dev.yml down -v
-
-# Пересобрать без кеша
-docker compose -f docker-compose.dev.yml build --no-cache
-```
