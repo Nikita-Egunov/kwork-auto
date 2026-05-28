@@ -10,8 +10,8 @@ export const Refresh = ({ className, scale = 1, ...props }: RefreshProps) => {
   return (
     <button
       className={cn(
+        'border border-gray-500 aspect-square rounded-full flex justify-center items-center',
         className,
-        'border border-gray-500 aspect-square rounded-full flex justify-center items-center'
       )}
       style={{
         width: `${30 * scale}px`

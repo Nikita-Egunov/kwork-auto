@@ -68,7 +68,7 @@ export const Announcement = ({
 
   return (
     <div className='p-2.5 border-y border-gray-500'>
-      <div className='flex items-center gap-5'>
+      <div className='flex items-center gap-5 cursor-pointer'>
         <div onClick={handelOpen} className='grid gap-2.5 grid-cols-4 lg:grid-cols-10 items-center w-full'>
           <button
             className={cn(
@@ -94,8 +94,8 @@ export const Announcement = ({
           >{title}</h3>
         </div>
         <div className='flex gap-2.5'>
-          <Reject onClick={onReject} />
-          <Approve onClick={onApprove} />
+          <Reject className='cursor-pointer' onClick={onReject} />
+          <Approve className='cursor-pointer' onClick={onApprove} />
         </div>
       </div>
       {isOpen && (
@@ -109,6 +109,7 @@ export const Announcement = ({
             <Refresh
               onClick={onRefresh}
               disabled={disableRefresh}
+              className='cursor-pointer'
             />
           </div>
           <Textarea

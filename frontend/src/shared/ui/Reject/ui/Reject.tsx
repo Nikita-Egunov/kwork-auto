@@ -11,8 +11,8 @@ export const Reject = ({ className, scale = 1, ...props }: RejectProps) => {
   return (
     <button
       className={cn(
+        'border border-red-500 rounded-full w-7.5 aspect-square relative',
         className,
-        'border border-red-500 rounded-full w-7.5 aspect-square relative'
       )}
       style={{
         width: `${30 * scale}px`
