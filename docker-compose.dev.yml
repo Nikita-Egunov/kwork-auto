@@ -1,11 +1,13 @@
 services:
   backend:
-    build: ./backend
-    dockerfile: Dockerfile.dev
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
     ports:
       - "8000:8000"
     volumes:
       - ./backend:/app
+
   frontend:
     build:
       context: ./frontend
