@@ -1,5 +1,4 @@
 import { AppRouter } from './app/router';
-import './App.css';
 
 function App() {
   return <AppRouter />;
