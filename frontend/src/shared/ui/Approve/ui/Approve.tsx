@@ -10,8 +10,8 @@ export const Approve = ({ className, scale = 1, ...props }: ApproveProps) => {
   return (
     <button
       className={cn(
+        'border border-green-500 aspect-square rounded-full flex justify-center items-center',
         className,
-        'border border-green-500 aspect-square rounded-full flex justify-center items-center'
       )}
       style={{
         width: `${30 * scale}px`
@@ -21,10 +21,10 @@ export const Approve = ({ className, scale = 1, ...props }: ApproveProps) => {
       <svg className={cn(
 
       )}
-      style={{
-        width: `${22*scale}px`,
-        height: `${22*scale}px`
-      }}
+        style={{
+          width: `${22 * scale}px`,
+          height: `${22 * scale}px`
+        }}
         viewBox="0 0 19 13"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"

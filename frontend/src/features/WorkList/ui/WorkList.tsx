@@ -58,7 +58,7 @@ export const WorkList = () => {
 
 
   return (
-    <div className='border-l overflow-scroll border-gray-500 col-span-2 p-2.5 h-full'>
+    <div className='border-l overflow-auto scrollbar-track-gray-500 scrollbar-thumb-gray-300/60 scrollbar-thin border-gray-500 col-span-2 p-2.5 h-full'>
       <div className='sm:flex justify-between items-center'>
         <h1 className='text-lg font-bold sm:text-2xl xl:text-[32px]'>Лучшее на бирже для вас</h1>
         <p>Откликов осталось: {responses}</p>
