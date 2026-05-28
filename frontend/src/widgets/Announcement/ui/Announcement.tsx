@@ -46,7 +46,8 @@ export const Announcement = ({
       '2xl': () => setFontSize(18),
       'xl': () => setFontSize(14),
       'lg': () => setMaxChars(40),
-      'md': () => setMaxChars(20)
+      'md': () => setMaxChars(20),
+      'sm': () => setMaxChars(20),
     })
   }, [onBreakpoint, windowWidth])
 
