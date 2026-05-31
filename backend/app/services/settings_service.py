@@ -1,0 +1,119 @@
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.security import decrypt_password, encrypt_password
+from app.models.settings import (
+    PROFILE_DEFAULT,
+    SYSTEM_PROMPT_DEFAULT,
+    USER_PROMPT_DEFAULT,
+    Settings,
+)
+from app.models.user import User
+from app.services.user_service import upsert_user_credentials as _upsert_user_creds
+
+
+async def get_settings(
+    session: AsyncSession,
+) -> dict[str, Any]:
+    result = await session.execute(select(Settings).limit(1))
+    settings_row: Settings | None = result.scalar_one_or_none()
+
+    result = await session.execute(select(User).limit(1))
+    user: User | None = result.scalar_one_or_none()
+
+    kwork_creds = None
+    if user and user.password_encrypted:
+        kwork_creds = {
+            "login": user.login,
+            "password": decrypt_password(user.password_encrypted),
+        }
+
+    text_ai = None
+    if settings_row and settings_row.text_ai_credentials:
+        text_ai = settings_row.text_ai_credentials
+
+    filters = None
+    if settings_row and settings_row.filters:
+        filters = settings_row.filters
+
+    ai_filters = None
+    if settings_row and settings_row.ai_filters:
+        ai_filters = settings_row.ai_filters
+
+    return {
+        "kwork_credentials": kwork_creds,
+        "text_ai_credentials": text_ai,
+        "profile": settings_row.profile if settings_row and settings_row.profile else PROFILE_DEFAULT,
+        "system_prompt": settings_row.system_prompt if settings_row and settings_row.system_prompt else SYSTEM_PROMPT_DEFAULT,
+        "user_prompt": settings_row.user_prompt if settings_row and settings_row.user_prompt else USER_PROMPT_DEFAULT,
+        "use_ai_to_filter": settings_row.use_ai_to_filter if settings_row else False,
+        "filters": filters,
+        "ai_filters": ai_filters,
+    }
+
+
+async def update_settings(
+    session: AsyncSession,
+    *,
+    text_ai_credentials: dict[str, Any] | None = None,
+    profile: str | None = None,
+    system_prompt: str | None = None,
+    user_prompt: str | None = None,
+    use_ai_to_filter: bool | None = None,
+    filters: dict[str, Any] | None = None,
+    ai_filters: dict[str, Any] | None = None,
+) -> Settings:
+    result = await session.execute(select(Settings).limit(1))
+    settings_row: Settings | None = result.scalar_one_or_none()
+
+    if settings_row is None:
+        settings_row = Settings()
+        session.add(settings_row)
+
+    if text_ai_credentials is not None:
+        settings_row.text_ai_credentials = text_ai_credentials
+    if profile is not None:
+        settings_row.profile = profile
+    if system_prompt is not None:
+        settings_row.system_prompt = system_prompt
+    if user_prompt is not None:
+        settings_row.user_prompt = user_prompt
+    if use_ai_to_filter is not None:
+        settings_row.use_ai_to_filter = use_ai_to_filter
+    if filters is not None:
+        settings_row.filters = filters
+    if ai_filters is not None:
+        settings_row.ai_filters = ai_filters
+
+    await session.commit()
+    return settings_row
+
+
+async def update_user_credentials(
+    session: AsyncSession,
+    *,
+    login: str | None = None,
+    password: str | None = None,
+) -> User | None:
+    if login is None and password is None:
+        return None
+
+    # Full credentials → upsert (creates or updates, handles new user)
+    if login is not None and password is not None:
+        return await _upsert_user_creds(session, login, password)
+
+    # Partial update → need existing user, update only provided field
+    result = await session.execute(select(User).limit(1))
+    user = result.scalar_one_or_none()
+    if user is None:
+        return None
+
+    if login is not None:
+        user.login = login
+    if password is not None:
+        user.password_encrypted = encrypt_password(password)
+
+    await session.commit()
+    return user
