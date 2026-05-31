@@ -48,19 +48,3 @@ class SettingsResponse(CamelCaseModel):
     use_ai_to_filter: bool = False
     filters: Filters | None = None
     ai_filters: AiFilters | None = None
-
-
-class KworkCredentialsUpdate(CamelCaseModel):
-    login: str | None = None
-    password: str | None = None
-
-
-class SettingsUpdate(CamelCaseModel):
-    kwork_credentials: KworkCredentialsUpdate | None = None
-    text_ai_credentials: AiCredentials | None = None
-    profile: str | None = None
-    system_prompt: str | None = None
-    user_prompt: str | None = None
-    use_ai_to_filter: bool | None = None
-    filters: Filters | None = None
-    ai_filters: AiFilters | None = None
