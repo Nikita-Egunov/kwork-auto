@@ -6,8 +6,6 @@ from sqlalchemy import select
 
 from app.api.v1.endpoints.health import router as health_router
 from app.api.v1.endpoints.login import router as login_router
-from app.api.v1.endpoints.announcements import router as announcements_router
-from app.api.v1.endpoints.settings import router as settings_router
 from app.api.v1.endpoints.ai_response import router as ai_response_router
 from app.core.config import settings
 from app.db.session import async_session, engine
@@ -62,5 +60,4 @@ app = FastAPI(
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(login_router, prefix="/api/v1")
 app.include_router(announcements_router, prefix="/api/v1")
-app.include_router(settings_router, prefix="/api/v1")
 app.include_router(ai_response_router, prefix="/api/v1")
