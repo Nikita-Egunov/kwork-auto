@@ -58,8 +58,4 @@ app.include_router(health_router, prefix="/api/v1")
 app.include_router(login_router, prefix="/api/v1")
 app.include_router(announcements_router, prefix="/api/v1")
 app.include_router(settings_router, prefix="/api/v1")
-<<<<<<< HEAD
 app.include_router(ai_response_router, prefix="/api/v1")
-=======
-app.include_router(ai_response_router, prefix="/api/v1")
->>>>>>> origin/backend-announcements-list-service
