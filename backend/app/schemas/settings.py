@@ -1,0 +1,66 @@
+from pydantic import BaseModel
+
+
+def _to_camel(snake: str) -> str:
+    first, *rest = snake.split("_")
+    return first + "".join(w.capitalize() for w in rest)
+
+
+class CamelCaseModel(BaseModel):
+    model_config = {"alias_generator": _to_camel, "populate_by_name": True}
+
+
+class CostRange(CamelCaseModel):
+    from_: int | None = None
+    to_: int | None = None
+
+
+class AiCredentials(CamelCaseModel):
+    api_key: str
+    avalible_providers: list[str]
+    provider: str
+    avalible_models: list[str]
+    model: str
+
+
+class KworkCredentials(CamelCaseModel):
+    login: str
+    password: str
+
+
+class Filters(CamelCaseModel):
+    key_words: str
+    cost: CostRange | None = None
+
+
+class AiFilters(CamelCaseModel):
+    ai_credentials: AiCredentials
+    filter_promt: str
+    cost: CostRange | None = None
+
+
+class SettingsResponse(CamelCaseModel):
+    kwork_credentials: KworkCredentials | None = None
+    text_ai_credentials: AiCredentials | None = None
+    profile: str | None = None
+    system_prompt: str | None = None
+    user_prompt: str | None = None
+    use_ai_to_filter: bool = False
+    filters: Filters | None = None
+    ai_filters: AiFilters | None = None
+
+
+class KworkCredentialsUpdate(CamelCaseModel):
+    login: str | None = None
+    password: str | None = None
+
+
+class SettingsUpdate(CamelCaseModel):
+    kwork_credentials: KworkCredentialsUpdate | None = None
+    text_ai_credentials: AiCredentials | None = None
+    profile: str | None = None
+    system_prompt: str | None = None
+    user_prompt: str | None = None
+    use_ai_to_filter: bool | None = None
+    filters: Filters | None = None
+    ai_filters: AiFilters | None = None
