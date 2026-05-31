@@ -1,137 +1,26 @@
-import json
-import logging
-import random
-import string
-
-import httpx
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.announcement import Announcement
-from app.models.user import User
-
-logger = logging.getLogger(__name__)
 
 
-def _generate_boundary() -> str:
-    """Generate a random multipart boundary."""
-    chars = string.ascii_letters + string.digits
-    return "----WebKitFormBoundary" + "".join(random.choices(chars, k=16))
-
-
-async def send_kwork_offer(
-    project_id: str,
-    title: str,
-    description: str,
-    price: int,
-    csrf_token: str,
-    rorssqihek: str = "",
-) -> bool:
-    """Send offer to Kwork via API."""
-    if not csrf_token:
-        logger.error("csrf_user_token not available — user not logged in")
-        return False
-
-    boundary = _generate_boundary()
-
-    def _part(name: str, value: str) -> str:
-        safe_value = value.replace("\r\n", "\n").replace("\r", "")
-        return (
-            f"--{boundary}\r\n"
-            f"Content-Disposition: form-data; name=\"{name}\"\r\n\r\n"
-            f"{safe_value}\r\n"
-        )
-
-    body = ""
-    body += _part("wantId", project_id)
-    body += _part("offerType", "custom")
-    body += _part("description", description)
-    body += _part("kwork_duration", "2")  # всегда 2 дня
-    body += _part("kwork_price", str(price))
-    body += _part("kwork_name", f"<div>{title}</div>")
-    body += f"--{boundary}--\r\n"
-
-    cookies = f"csrf_user_token={csrf_token}"
-    if rorssqihek:
-        cookies += f"; RORSSQIHEK={rorssqihek}"
-
-    headers = {
-        "accept": "application/json, text/plain, */*",
-        "accept-language": "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7",
-        "content-type": f"multipart/form-data; boundary={boundary}",
-        "sec-ch-ua": '"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"',
-        "sec-ch-ua-mobile": "?0",
-        "sec-ch-ua-platform": '"Windows"',
-        "sec-fetch-dest": "empty",
-        "sec-fetch-mode": "cors",
-        "sec-fetch-site": "same-origin",
-        "x-requested-with": "XMLHttpRequest",
-        "x-csrf-token": csrf_token,
-        "cookie": cookies,
-        "referer": f"https://kwork.ru/new_offer?project={project_id}",
-    }
-
-    async with httpx.AsyncClient() as client:
-        try:
-            resp = await client.post(
-                "https://kwork.ru/api/offer/createoffer",
-                headers=headers,
-                content=body.encode("utf-8"),
-                timeout=30.0,
-            )
-            body_text = resp.text[:1000]
-            logger.info("Kwork API response [%s]: %s", resp.status_code, body_text)
-            try:
-                resp_json = json.loads(resp.text)
-                return bool(resp_json.get("success"))
-            except json.JSONDecodeError:
-                return resp.is_success
-        except httpx.HTTPError as exc:
-            logger.error("Failed to send Kwork offer: %s", exc)
-            return False
-
-
-async def send_offer_action(
+async def get_announcements(
     session: AsyncSession,
-    announcement_id: int,
-    response_text: str,
-) -> tuple[bool, str]:
-    """Send a generated offer to Kwork for the given announcement.
+    *,
+    skip: int = 0,
+    limit: int = 100,
+) -> tuple[list[Announcement], int]:
+    count_query = select(func.count(Announcement.id))
+    total_result = await session.execute(count_query)
+    total = total_result.scalar_one()
 
-    Returns (success, error_message).
-    """
-    # 1. Получаем объявление
-    announcement = await session.get(Announcement, announcement_id)
-    if not announcement:
-        return False, "Announcement not found"
-
-    # 2. Получаем пользователя для cookies
-    result = await session.execute(select(User).limit(1))
-    user = result.scalar_one_or_none()
-    if not user:
-        return False, "User not found. Please login first."
-
-    if not user.csrf_user_token:
-        return False, "Kwork session expired. Please login again."
-
-    # 3. Определяем цену отклика
-    price = announcement.price
-    if price is not None:
-        offer_price = int(price)
-    else:
-        offer_price = 5000  # fallback
-
-    # 4. Отправляем
-    success = await send_kwork_offer(
-        project_id=str(announcement.id),
-        title=announcement.title,
-        description=response_text,
-        price=offer_price,
-        csrf_token=user.csrf_user_token,
-        rorssqihek=user.rorssiqhek or "",
+    query = (
+        select(Announcement)
+        .order_by(Announcement.created_at.desc())
+        .offset(skip)
+        .limit(limit)
     )
+    result = await session.execute(query)
+    announcements = list(result.scalars().all())
 
-    if success:
-        return True, ""
-    else:
-        return False, "Failed to send offer to Kwork"
+    return announcements, total

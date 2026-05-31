@@ -5,7 +5,6 @@ from fastapi import FastAPI
 from sqlalchemy import select
 
 from app.api.v1.endpoints.health import router as health_router
-from app.api.v1.endpoints.announcements import router as announcements_router
 from app.api.v1.endpoints.login import router as login_router
 from app.api.v1.endpoints.announcements import router as announcements_router
 from app.api.v1.endpoints.settings import router as settings_router
