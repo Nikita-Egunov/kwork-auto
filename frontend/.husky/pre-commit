@@ -1,1 +1,7 @@
-npx tsc --noEmit
+echo "🔍 Running TypeScript type check..."
+npx tsc --noEmit --skipLibCheck
+
+echo "🎨 Running lint-staged..."
+npx lint-staged
+
+echo "✅ All checks passed!"
