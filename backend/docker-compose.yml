@@ -33,6 +33,7 @@ services:
       APP_DB_PASSWORD: kwork_pass
       APP_DB_NAME: kwork_db
       PLAYWRIGHT_BROWSERS_PATH: /opt/playwright-browsers
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
 
 volumes:
   pgdata:
