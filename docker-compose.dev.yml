@@ -1,4 +1,19 @@
 services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: kwork
+      POSTGRES_PASSWORD: kwork_pass
+      POSTGRES_DB: kwork_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U kwork -d kwork_db" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
   backend:
     build:
       context: ./backend
@@ -19,3 +34,5 @@ services:
       - /app/node_modules
     environment:
       - NODE_ENV=development
+volumes:
+  pgdata:
