@@ -1,4 +1,20 @@
 services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: kwork
+      POSTGRES_PASSWORD: kwork_pass
+      POSTGRES_DB: kwork_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kwork -d kwork_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   backend:
     build:
       context: ./backend
@@ -7,6 +23,16 @@ services:
       - "8000:8000"
     volumes:
       - ./backend:/app
+    environment:
+      - APP_DB_HOST=db
+      - APP_DB_PORT=5432
+      - APP_DB_USER=kwork
+      - APP_DB_PASSWORD=kwork_pass
+      - APP_DB_NAME=kwork_db
+      - PLAYWRIGHT_BROWSERS_PATH=/opt/playwright-browsers
+    depends_on:
+      db:
+        condition: service_healthy
 
   frontend:
     build:
@@ -19,3 +45,6 @@ services:
       - /app/node_modules
     environment:
       - NODE_ENV=development
+
+volumes:
+  pgdata:
