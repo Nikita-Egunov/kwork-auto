@@ -32,6 +32,7 @@ services:
       APP_DB_USER: kwork
       APP_DB_PASSWORD: kwork_pass
       APP_DB_NAME: kwork_db
+      PLAYWRIGHT_BROWSERS_PATH: /opt/playwright-browsers
 
 volumes:
   pgdata:

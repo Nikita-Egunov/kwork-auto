@@ -5,3 +5,5 @@ pydantic-settings==2.8.1
 sqlalchemy[asyncio]==2.0.40
 asyncpg==0.30.0
 alembic==1.14.1
+playwright>=1.52.0
+cryptography>=44.0.0
