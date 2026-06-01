@@ -18,3 +18,7 @@ __pycache__/
 
 logs
 *.log
+# System/context files — never commit
+instruction.md
+kwork.ru.html
+session_context.md
