@@ -23,7 +23,7 @@ class AnnouncementsListResponse(BaseModel):
     total: int
 
 class AnnouncementActionRequest(BaseModel):
-    id: int
+    id: int 
     appruve: bool
     response: str | None = None
 

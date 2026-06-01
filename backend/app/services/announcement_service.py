@@ -4,11 +4,12 @@ import random
 import string
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import select, func  
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.announcement import Announcement
 from app.models.user import User
+
 
 logger = logging.getLogger(__name__)
 
@@ -135,3 +136,25 @@ async def send_offer_action(
         return True, ""
     else:
         return False, "Failed to send offer to Kwork"
+
+async def get_announcements(
+    session: AsyncSession,
+    *,
+    skip: int = 0,
+    limit: int = 100,
+) -> tuple[list[Announcement], int]:
+    # Получаем общее количество (безопасно)
+    count_query = select(func.count(Announcement.id))
+    total = await session.scalar(count_query) or 0  # ← если нет записей, будет 0
+    
+    # Получаем объявления с пагинацией
+    query = (
+        select(Announcement)
+        .order_by(Announcement.created_at.desc())
+        .offset(skip)
+        .limit(limit)
+    )
+    result = await session.execute(query)
+    announcements = list(result.scalars().all())
+    
+    return announcements, total

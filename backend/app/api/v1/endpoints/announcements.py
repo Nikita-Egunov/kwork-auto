@@ -1,6 +1,6 @@
 import logging
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_session
@@ -8,12 +8,26 @@ from app.models.announcement import Announcement
 from app.schemas.announcement import (
     AnnouncementActionRequest,
     AnnouncementActionResponse,
+    AnnouncementsListResponse,
 )
-from app.services.announcement_service import send_offer_action
+from app.services.announcement_service import send_offer_action, get_announcements
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
+@router.get("/announcements", response_model=AnnouncementsListResponse)
+async def list_announcements(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=500),
+    session: AsyncSession = Depends(get_session),
+) -> AnnouncementsListResponse:
+    announcements, total = await get_announcements(
+        session, skip=skip, limit=limit
+    )
+    return AnnouncementsListResponse(
+        announcements=announcements,
+        total=total,
+    )
 
 @router.post("/announcements/action", response_model=AnnouncementActionResponse)
 async def announcements_action(
