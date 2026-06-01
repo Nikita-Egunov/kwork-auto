@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     db_name: str = "kwork_db"
 
     secret_key: str = "change-me-to-a-random-string"
-    playwright_browsers_path: str = "/app/.playwright-browsers"
+    playwright_browsers_path: str = "/ms-playwright"
     kwork_url: str = "https://kwork.ru"
 
     @property
