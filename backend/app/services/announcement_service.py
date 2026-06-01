@@ -4,18 +4,18 @@ import random
 import string
 
 import httpx
-from sqlalchemy import select, func  
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.announcement import Announcement
 from app.models.user import User
+from app.services.kwork_scraper_service import scrape_and_save_announcements
 
 
 logger = logging.getLogger(__name__)
 
 
 def _generate_boundary() -> str:
-    """Generate a random multipart boundary."""
     chars = string.ascii_letters + string.digits
     return "----WebKitFormBoundary" + "".join(random.choices(chars, k=16))
 
@@ -28,7 +28,6 @@ async def send_kwork_offer(
     csrf_token: str,
     rorssqihek: str = "",
 ) -> bool:
-    """Send offer to Kwork via API."""
     if not csrf_token:
         logger.error("csrf_user_token not available — user not logged in")
         return False
@@ -47,7 +46,7 @@ async def send_kwork_offer(
     body += _part("wantId", project_id)
     body += _part("offerType", "custom")
     body += _part("description", description)
-    body += _part("kwork_duration", "2")  # всегда 2 дня
+    body += _part("kwork_duration", "2")
     body += _part("kwork_price", str(price))
     body += _part("kwork_name", f"<div>{title}</div>")
     body += f"--{boundary}--\r\n"
@@ -97,16 +96,10 @@ async def send_offer_action(
     announcement_id: int,
     response_text: str,
 ) -> tuple[bool, str]:
-    """Send a generated offer to Kwork for the given announcement.
-
-    Returns (success, error_message).
-    """
-    # 1. Получаем объявление
     announcement = await session.get(Announcement, announcement_id)
     if not announcement:
         return False, "Announcement not found"
 
-    # 2. Получаем пользователя для cookies
     result = await session.execute(select(User).limit(1))
     user = result.scalar_one_or_none()
     if not user:
@@ -115,14 +108,9 @@ async def send_offer_action(
     if not user.csrf_user_token:
         return False, "Kwork session expired. Please login again."
 
-    # 3. Определяем цену отклика
     price = announcement.price
-    if price is not None:
-        offer_price = int(price)
-    else:
-        offer_price = 5000  # fallback
+    offer_price = int(price) if price and int(price) > 0 else 5000
 
-    # 4. Отправляем
     success = await send_kwork_offer(
         project_id=str(announcement.id),
         title=announcement.title,
@@ -132,10 +120,8 @@ async def send_offer_action(
         rorssqihek=user.rorssiqhek or "",
     )
 
-    if success:
-        return True, ""
-    else:
-        return False, "Failed to send offer to Kwork"
+    return (True, "") if success else (False, "Failed to send offer to Kwork")
+
 
 async def get_announcements(
     session: AsyncSession,
@@ -143,11 +129,9 @@ async def get_announcements(
     skip: int = 0,
     limit: int = 100,
 ) -> tuple[list[Announcement], int]:
-    # Получаем общее количество (безопасно)
     count_query = select(func.count(Announcement.id))
-    total = await session.scalar(count_query) or 0  # ← если нет записей, будет 0
-    
-    # Получаем объявления с пагинацией
+    total = await session.scalar(count_query) or 0
+
     query = (
         select(Announcement)
         .order_by(Announcement.created_at.desc())
@@ -156,5 +140,21 @@ async def get_announcements(
     )
     result = await session.execute(query)
     announcements = list(result.scalars().all())
-    
     return announcements, total
+
+
+async def fetch_and_get_announcements(
+    session: AsyncSession,
+    *,
+    page: int = 1,
+    per_page: int = 10,
+) -> tuple[list["Announcement"], int, bool]:
+    projects, total, disable_refresh = await scrape_and_save_announcements(
+        session, page_num=page, per_page=per_page,
+    )
+    announcements: list[Announcement] = []
+    for proj in projects:
+        obj = await session.get(Announcement, proj["id"])
+        if obj:
+            announcements.append(obj)
+    return announcements, total, disable_refresh
