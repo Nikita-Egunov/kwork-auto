@@ -1,9 +1,12 @@
 import logging
 
 from fastapi import APIRouter, Depends
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.auth import generate_auth_token
 from app.db.session import get_session
+from app.models.user import User
 from app.schemas.login import LoginRequest, LoginResponse
 from app.services.browser_manager import browser_manager
 from app.services.kwork_auth_service import KworkLoginError, login_to_kwork
@@ -70,7 +73,16 @@ async def login(
         browser_session_data=storage_state,
     )
 
+    # Generate auth token for API access
+    token = None
+    result = await session.execute(select(User).limit(1))
+    user = result.scalar_one_or_none()
+    if user:
+        token = generate_auth_token()
+        user.auth_token = token
+        await session.commit()
+
     await browser_manager.mark_ready()
     await browser_manager.start_heartbeat()
 
-    return LoginResponse()
+    return LoginResponse(token=token)

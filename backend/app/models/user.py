@@ -15,6 +15,7 @@ class User(Base):
     password_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
     csrf_user_token: Mapped[str | None] = mapped_column(String(255), nullable=True)
     rorssiqhek: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    auth_token: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True)
     browser_session_data: Mapped[dict[str, Any] | None] = mapped_column(
         JSON, nullable=True
     )

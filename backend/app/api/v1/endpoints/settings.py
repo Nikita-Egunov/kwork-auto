@@ -3,6 +3,7 @@ import logging
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.auth import get_current_user
 from app.db.session import get_session
 from app.schemas.settings import SettingsResponse, SettingsUpdate
 from app.services.settings_service import (
@@ -12,7 +13,7 @@ from app.services.settings_service import (
 )
 
 logger = logging.getLogger(__name__)
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(get_current_user)])
 
 
 @router.get("/settings", response_model=SettingsResponse)

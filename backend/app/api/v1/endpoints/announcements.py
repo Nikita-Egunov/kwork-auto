@@ -3,6 +3,7 @@ import logging
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.auth import get_current_user
 from app.db.session import get_session
 from app.models.announcement import Announcement
 from app.schemas.announcement import (
@@ -13,7 +14,7 @@ from app.schemas.announcement import (
 from app.services.announcement_service import send_offer_action, get_announcements
 
 logger = logging.getLogger(__name__)
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(get_current_user)])
 
 @router.get("/announcements", response_model=AnnouncementsListResponse)
 async def list_announcements(
