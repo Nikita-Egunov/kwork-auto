@@ -21,6 +21,17 @@ logger = logging.getLogger(__name__)
 AVALIBLE_PROVIDERS = ["OpenAI", "MistralAi", "OpenRouter"]
 
 
+def _deep_merge(base: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
+    """Deep merge patch into base dict. Nested dicts are merged, not replaced."""
+    result = dict(base)
+    for key, value in patch.items():
+        if key in result and isinstance(result[key], dict) and isinstance(value, dict):
+            result[key] = _deep_merge(result[key], value)
+        else:
+            result[key] = value
+    return result
+
+
 async def get_settings(
     session: AsyncSession,
 ) -> dict[str, Any]:
@@ -94,7 +105,8 @@ async def update_settings(
         session.add(settings_row)
 
     if text_ai_credentials is not None:
-        settings_row.text_ai_credentials = text_ai_credentials
+        existing = settings_row.text_ai_credentials or {}
+        settings_row.text_ai_credentials = _deep_merge(existing, text_ai_credentials)
     if profile is not None:
         settings_row.profile = profile
     if system_prompt is not None:
@@ -104,9 +116,11 @@ async def update_settings(
     if use_ai_to_filter is not None:
         settings_row.use_ai_to_filter = use_ai_to_filter
     if filters is not None:
-        settings_row.filters = filters
+        existing = settings_row.filters or {}
+        settings_row.filters = _deep_merge(existing, filters)
     if ai_filters is not None:
-        settings_row.ai_filters = ai_filters
+        existing = settings_row.ai_filters or {}
+        settings_row.ai_filters = _deep_merge(existing, ai_filters)
 
     await session.commit()
     return settings_row
