@@ -85,6 +85,20 @@ try:
 `` - только изменённое поле
 
 #### 4.
+
 ``https://host.api.ru/api/v1/login``
 Добавь авторизацию. 
 Если пользователь не автоизовался, то другие роуты недоступны. Так же, в ответ присылай аутентификационный токен
+
+#### 5. 
+
+``https://host.api.ru/api/v1/announcements/action``
+
+```python
+  if not body.appruve:
+        # Пользователь отклонил — просто выходим
+        logger.info("User declined offer for announcement %s", body.id)
+        return AnnouncementActionResponse(message="OK")
+```
+
+Мы не просто выходим. Мы удалем объявление из бд
