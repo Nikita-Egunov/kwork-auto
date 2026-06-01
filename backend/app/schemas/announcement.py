@@ -21,3 +21,12 @@ class AnnouncementResponse(BaseModel):
 class AnnouncementsListResponse(BaseModel):
     announcements: list[AnnouncementResponse]
     total: int
+
+class AnnouncementActionRequest(BaseModel):
+    id: int
+    appruve: bool
+    response: str | None = None
+
+
+class AnnouncementActionResponse(BaseModel):
+    message: str = "OK"

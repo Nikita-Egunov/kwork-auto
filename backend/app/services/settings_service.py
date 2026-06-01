@@ -3,11 +3,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-<<<<<<< HEAD
 from app.core.security import decrypt_password, encrypt_password
-=======
-from app.core.security import decrypt_password
->>>>>>> origin/backend-announcements-list-service
 from app.models.settings import (
     PROFILE_DEFAULT,
     SYSTEM_PROMPT_DEFAULT,
@@ -15,10 +11,7 @@ from app.models.settings import (
     Settings,
 )
 from app.models.user import User
-<<<<<<< HEAD
 from app.services.user_service import upsert_user_credentials as _upsert_user_creds
-=======
->>>>>>> origin/backend-announcements-list-service
 
 
 async def get_settings(
