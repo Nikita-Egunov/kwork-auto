@@ -13,6 +13,9 @@ from app.models.settings import (
 from app.models.user import User
 from app.services.user_service import upsert_user_credentials as _upsert_user_creds
 
+# Hardcoded list of available AI providers (based on supported SDKs/APIs)
+AVALIBLE_PROVIDERS = ["OpenAI", "MistralAi", "OpenRouter"]
+
 
 async def get_settings(
     session: AsyncSession,
@@ -32,7 +35,9 @@ async def get_settings(
 
     text_ai = None
     if settings_row and settings_row.text_ai_credentials:
-        text_ai = settings_row.text_ai_credentials
+        text_ai = dict(settings_row.text_ai_credentials)
+        # Always override with hardcoded provider list
+        text_ai["avalible_providers"] = AVALIBLE_PROVIDERS
 
     filters = None
     if settings_row and settings_row.filters:

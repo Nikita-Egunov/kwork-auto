@@ -17,7 +17,7 @@ class CostRange(CamelCaseModel):
 
 class AiCredentials(CamelCaseModel):
     api_key: str
-    avalible_providers: list[str]
+    avalible_providers: list[str] | None = None
     provider: str
     avalible_models: list[str]
     model: str
