@@ -19,7 +19,7 @@ class AiCredentials(CamelCaseModel):
     api_key: str
     avalible_providers: list[str] | None = None
     provider: str
-    avalible_models: list[str]
+    avalible_models: list[str] | None = None
     model: str
 
 
