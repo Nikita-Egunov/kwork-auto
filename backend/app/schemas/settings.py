@@ -29,13 +29,13 @@ class KworkCredentials(CamelCaseModel):
 
 
 class Filters(CamelCaseModel):
-    key_words: str
+    key_words: str | None = None
     cost: CostRange | None = None
 
 
 class AiFilters(CamelCaseModel):
-    ai_credentials: AiCredentials
-    filter_promt: str
+    ai_credentials: AiCredentials | None = None
+    filter_promt: str | None = None
     cost: CostRange | None = None
 
 
