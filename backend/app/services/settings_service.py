@@ -1,3 +1,4 @@
+import logging
 from typing import Any
 
 from sqlalchemy import select
@@ -12,6 +13,9 @@ from app.models.settings import (
 )
 from app.models.user import User
 from app.services.user_service import upsert_user_credentials as _upsert_user_creds
+from app.services.models_service import fetch_available_models
+
+logger = logging.getLogger(__name__)
 
 # Hardcoded list of available AI providers (based on supported SDKs/APIs)
 AVALIBLE_PROVIDERS = ["OpenAI", "MistralAi", "OpenRouter"]
@@ -38,6 +42,18 @@ async def get_settings(
         text_ai = dict(settings_row.text_ai_credentials)
         # Always override with hardcoded provider list
         text_ai["avalible_providers"] = AVALIBLE_PROVIDERS
+        # Fetch available models from provider API (not stored in DB)
+        provider = text_ai.get("provider", "")
+        api_key = text_ai.get("api_key", "")
+        if provider and api_key:
+            try:
+                models = await fetch_available_models(provider, api_key)
+                text_ai["avalible_models"] = models
+            except Exception:
+                logger.warning("Failed to fetch models, keeping empty list", exc_info=True)
+                text_ai["avalible_models"] = []
+        else:
+            text_ai["avalible_models"] = []
 
     filters = None
     if settings_row and settings_row.filters:
