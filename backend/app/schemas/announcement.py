@@ -1,29 +1,38 @@
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
-class AnnouncementResponse(BaseModel):
+class AnnouncementItem(BaseModel):
     id: int
+    cost: int = 0
     title: str
-    description: str | None = None
-    price: Decimal | None = None
-    category: str | None = None
-    status: str | None = None
-    url: str | None = None
-    created_at: datetime
-    updated_at: datetime
+    text: str = ""
+    response: str = ""
 
     model_config = {"from_attributes": True}
 
+    @classmethod
+    def from_db(cls, obj) -> "AnnouncementItem":
+        return cls(
+            id=obj.id,
+            cost=int(obj.price) if obj.price else 0,
+            title=obj.title,
+            text=obj.description or "",
+            response=obj.response or "",
+        )
+
 
 class AnnouncementsListResponse(BaseModel):
-    announcements: list[AnnouncementResponse]
-    total: int
+    message: str = "OK"
+    responses: int = 0
+    disableRefresh: bool = False
+    announcements: list[AnnouncementItem] = []
+
 
 class AnnouncementActionRequest(BaseModel):
-    id: int 
+    id: int
     appruve: bool
     response: str | None = None
 
