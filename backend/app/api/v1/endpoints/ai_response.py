@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.auth import get_current_user
 from app.db.session import get_session
 from app.models.announcement import Announcement
 from app.models.settings import (
@@ -16,7 +17,7 @@ from app.schemas.ai_response import AiResponseData
 from app.services.ai_response_service import generate_ai_response
 
 logger = logging.getLogger(__name__)
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(get_current_user)])
 
 
 @router.get("/ai/response", response_model=AiResponseData)
