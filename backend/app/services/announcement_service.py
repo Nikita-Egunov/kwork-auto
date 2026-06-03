@@ -148,8 +148,8 @@ async def fetch_and_get_announcements(
     *,
     page: int = 1,
     per_page: int = 10,
-) -> tuple[list["Announcement"], int, bool]:
-    projects, total, disable_refresh = await scrape_and_save_announcements(
+) -> tuple[list["Announcement"], int, int, bool]:
+    projects, total, responses_count, disable_refresh = await scrape_and_save_announcements(
         session, page_num=page, per_page=per_page,
     )
     announcements: list[Announcement] = []
@@ -157,4 +157,4 @@ async def fetch_and_get_announcements(
         obj = await session.get(Announcement, proj["id"])
         if obj:
             announcements.append(obj)
-    return announcements, total, disable_refresh
+    return announcements, total, responses_count, disable_refresh
