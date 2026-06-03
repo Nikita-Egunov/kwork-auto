@@ -1,15 +1,26 @@
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { HomePage } from '@/pages/home';
 import { SettingsPage } from '@/pages/settings';
+import { ProtectedRoute } from '@/shared/lib/ProtectedRoute';
+import { LoginPage } from '@/pages/login';
 
 const router = createBrowserRouter([
   {
-    path: '/',
-    element: <HomePage />,
+    path: '/login',
+    element: <LoginPage />,
   },
   {
-    path: '/settings',
-    element: <SettingsPage />,
+    element: <ProtectedRoute />,
+    children: [
+      {
+        path: '/',
+        element: <HomePage />,
+      },
+      {
+        path: '/settings',
+        element: <SettingsPage />,
+      },
+    ],
   },
 ]);
 
