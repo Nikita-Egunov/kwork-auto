@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     secret_key: str = "change-me-to-a-random-string"
     playwright_browsers_path: str = "/ms-playwright"
     kwork_url: str = "https://kwork.ru"
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8000"
 
     @property
     def database_url(self) -> str:
