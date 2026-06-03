@@ -12,6 +12,7 @@ from app.models.base import Base
 from app.models.user import User
 from app.services.browser_manager import browser_manager
 import logging
+from fastapi.middleware.cors import CORSMiddleware
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +56,18 @@ app = FastAPI(
     version=settings.app_version,
     debug=settings.debug,
     lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",  # Vite dev server
+        "http://127.0.0.1:5173",
+        "http://localhost:8000",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],  # разрешить все методы (GET, POST, etc.)
+    allow_headers=["*"],  # разрешить все заголовки
 )
 
 app.include_router(health_router, prefix="/api/v1")
