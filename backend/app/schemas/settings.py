@@ -23,6 +23,14 @@ class AiCredentials(CamelCaseModel):
     model: str
 
 
+class AiCredentialsUpdate(CamelCaseModel):
+    api_key: str | None = None
+    avalible_providers: list[str] | None = None
+    provider: str | None = None
+    avalible_models: list[str] | None = None
+    model: str | None = None
+
+
 class KworkCredentials(CamelCaseModel):
     login: str
     password: str
@@ -35,6 +43,12 @@ class Filters(CamelCaseModel):
 
 class AiFilters(CamelCaseModel):
     ai_credentials: AiCredentials | None = None
+    filter_promt: str | None = None
+    cost: CostRange | None = None
+
+
+class AiFiltersUpdate(CamelCaseModel):
+    ai_credentials: AiCredentialsUpdate | None = None
     filter_promt: str | None = None
     cost: CostRange | None = None
 
@@ -57,10 +71,10 @@ class KworkCredentialsUpdate(CamelCaseModel):
 
 class SettingsUpdate(CamelCaseModel):
     kwork_credentials: KworkCredentialsUpdate | None = None
-    text_ai_credentials: AiCredentials | None = None
+    text_ai_credentials: AiCredentialsUpdate | None = None
     profile: str | None = None
     system_prompt: str | None = None
     user_prompt: str | None = None
     use_ai_to_filter: bool | None = None
     filters: Filters | None = None
-    ai_filters: AiFilters | None = None
+    ai_filters: AiFiltersUpdate | None = None
