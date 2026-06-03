@@ -55,13 +55,13 @@ class AiFiltersUpdate(CamelCaseModel):
 
 class SettingsResponse(CamelCaseModel):
     kwork_credentials: KworkCredentials | None = None
-    text_ai_credentials: AiCredentials | None = None
+    text_ai_credentials: AiCredentialsUpdate | None = None
     profile: str | None = None
     system_prompt: str | None = None
     user_prompt: str | None = None
     use_ai_to_filter: bool = False
     filters: Filters | None = None
-    ai_filters: AiFilters | None = None
+    ai_filters: AiFiltersUpdate | None = None
 
 
 class KworkCredentialsUpdate(CamelCaseModel):
