@@ -10,7 +10,7 @@
 
 ``https://host.api.ru/api/v1/announcements/{param: int}``
 
-**responses это количество ОТКЛИКОВ а не**
+**responses это количество ОТКЛИКОВ НА АККАУНТЕ а не**
 
 ```python
 # 5. Save to DB (upsert) and paginate
