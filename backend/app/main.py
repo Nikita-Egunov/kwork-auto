@@ -13,6 +13,7 @@ from app.models.base import Base
 from app.models.user import User
 from app.services.browser_manager import browser_manager
 import logging
+from fastapi.middleware.cors import CORSMiddleware
 
 logger = logging.getLogger(__name__)
 
