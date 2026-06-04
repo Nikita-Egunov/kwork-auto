@@ -30,6 +30,7 @@ services:
       - APP_DB_PASSWORD=kwork_pass
       - APP_DB_NAME=kwork_db
       - PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+      - APP_CORS_ORIGINS=${APP_CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:8000}
     depends_on:
       db:
         condition: service_healthy
