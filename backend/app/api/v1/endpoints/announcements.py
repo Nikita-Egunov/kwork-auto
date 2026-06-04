@@ -23,12 +23,12 @@ async def list_announcements(
     page: int,
     session: AsyncSession = Depends(get_session),
 ) -> AnnouncementsListResponse:
-    announcements, total, disable_refresh = await fetch_and_get_announcements(
+    announcements, total, responses_count, disable_refresh = await fetch_and_get_announcements(
         session, page=page, per_page=10,
     )
     return AnnouncementsListResponse(
         message="OK",
-        responses=total,
+        responses=responses_count,
         disableRefresh=disable_refresh,
         announcements=[AnnouncementItem.from_db(a) for a in announcements],
     )

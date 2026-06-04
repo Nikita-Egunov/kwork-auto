@@ -31,7 +31,7 @@ async def scrape_and_save_announcements(
     session: AsyncSession,
     page_num: int = 1,
     per_page: int = 10,
-) -> tuple[list[dict[str, Any]], int, bool]:
+) -> tuple[list[dict[str, Any]], int, int, bool]:
     # 1. Get settings
     settings_result = await session.execute(select(Settings).limit(1))
     settings_row: Settings | None = settings_result.scalar_one_or_none()
@@ -46,14 +46,18 @@ async def scrape_and_save_announcements(
         context = await browser_manager.get_context()
     except RuntimeError:
         logger.error("Browser not started — user must login first")
-        return [], 0, True
+        return [], 0, 0, True
 
     page = await context.new_page()
     all_projects: list[dict[str, Any]] = []
+    responses_count: int = 0
+
+    # Always scrape pages 1, 2, 3
+    SCRAPE_PAGES = 3
 
     try:
-        for p in range(1, page_num + 1):
-            url = f"{KWORK_PROJECTS_URL}?a={p}"
+        for p in range(1, SCRAPE_PAGES + 1):
+            url = f"{KWORK_PROJECTS_URL}?a=1&page={p}"
             logger.info("Scraping Kwork page %d: %s", p, url)
             await page.goto(url, wait_until="domcontentloaded")
             try:
@@ -61,6 +65,41 @@ async def scrape_and_save_announcements(
             except Exception:
                 logger.warning("No project links found on page %d", p)
                 break
+
+            # Click all "Показать полностью" to expand truncated text
+            try:
+                expand_count = await page.evaluate("""
+                    () => {
+                        const spans = document.querySelectorAll('span.kw-link-dashed');
+                        let clicked = 0;
+                        spans.forEach(s => {
+                            if (s.innerText.includes('Показать полностью')) {
+                                s.click();
+                                clicked++;
+                            }
+                        });
+                        return clicked;
+                    }
+                """)
+                logger.info("Clicked %d 'Показать полностью' elements on page %d", expand_count, p)
+                if expand_count > 0:
+                    await asyncio.sleep(0.5)
+            except Exception:
+                logger.warning("Failed to click expand elements on page %d", p, exc_info=True)
+
+            # Extract responses count from page 1
+            if p == 1:
+                responses_count = await page.evaluate("""
+                    () => {
+                        const el = document.querySelector('.connects-points__connects-count');
+                        if (!el) return 0;
+                        const text = el.innerText || '';
+                        // Text format: "Осталось 7 из 30"
+                        const match = text.match(/Осталось\\s*(\\d+)/);
+                        return match ? parseInt(match[1]) : 0;
+                    }
+                """)
+                logger.info("Responses remaining: %d", responses_count)
 
             projects_data = await page.evaluate("""
                 () => {
@@ -86,6 +125,22 @@ async def scrape_and_save_announcements(
                         return [nums[0], nums[nums.length-1]];
                     }
 
+                    function extractFullText(el) {
+                        // After clicking "Показать полностью", the full text is now visible.
+                        // Try .d-inline first, then fallback to description selectors.
+                        const dInline = el.querySelector('.d-inline');
+                        if (dInline) return dInline.innerText.trim();
+                        const descEl = el.querySelector('[class*="description"]');
+                        if (descEl) return descEl.innerText.trim();
+                        // Fallback: extract text from the card, excluding the title and price
+                        const clone = el.cloneNode(true);
+                        // Remove known non-description elements
+                        clone.querySelectorAll('a[href*="/projects/"], .wants-card__price, .wants-card__description-higher-price, [class*="price"]').forEach(n => n.remove());
+                        const text = clone.textContent.trim();
+                        // Remove extra whitespace
+                        return text.replace(/\\s+/g, ' ');
+                    }
+
                     const cards = document.querySelectorAll('.wants-card');
                     if (!cards.length) {
                         const links = document.querySelectorAll('a[href*="/projects/"]');
@@ -101,15 +156,7 @@ async def scrape_and_save_announcements(
 
                             const container = findContainer(a);
                             const title = a.innerText.trim();
-
-                            let text = '';
-                            const dInline = container.querySelector('.d-inline');
-                            if (dInline) {
-                                text = dInline.innerText.trim();
-                            } else {
-                                const descEl = container.querySelector('[class*="description"]');
-                                if (descEl) text = descEl.innerText.trim();
-                            }
+                            const text = extractFullText(container);
 
                             const [costLower, costHigher] = extractPrices(container);
                             const cost = Math.floor((costLower + (costHigher || costLower)) / 2);
@@ -126,10 +173,7 @@ async def scrape_and_save_announcements(
                         if (!id) return null;
 
                         const title = linkEl ? linkEl.innerText.trim() : '';
-
-                        let text = '';
-                        const dInline = card.querySelector('.d-inline');
-                        if (dInline) { text = dInline.innerText.trim(); }
+                        const text = extractFullText(card);
 
                         const [costLower, costHigher] = extractPrices(card);
                         const cost = Math.floor((costLower + (costHigher || costLower)) / 2);
@@ -139,13 +183,13 @@ async def scrape_and_save_announcements(
             """)
             all_projects.extend(projects_data)
             logger.info("Scraped %d projects from page %d", len(projects_data), p)
-            if p < page_num:
+            if p < SCRAPE_PAGES:
                 await asyncio.sleep(2)
     finally:
         await page.close()
 
     if not all_projects:
-        return [], 0, disable_refresh
+        return [], 0, responses_count, disable_refresh
 
     # 3. Apply filters
     filtered = all_projects
@@ -189,7 +233,7 @@ async def scrape_and_save_announcements(
     await session.commit()
     logger.info("Saved %d announcements to DB", len(filtered))
 
-    return page_items, total, disable_refresh
+    return page_items, total, responses_count, disable_refresh
 
 
 def _apply_keyword_filters(

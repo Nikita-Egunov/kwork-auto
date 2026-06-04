@@ -65,14 +65,40 @@ async def get_settings(
                 text_ai["avalible_models"] = []
         else:
             text_ai["avalible_models"] = []
+    else:
+        # Return structured default instead of null
+        text_ai = {
+            "api_key": None,
+            "avalible_providers": AVALIBLE_PROVIDERS,
+            "provider": None,
+            "avalible_models": [],
+            "model": None,
+        }
 
     filters = None
     if settings_row and settings_row.filters:
         filters = settings_row.filters
+    else:
+        filters = {
+            "key_words": None,
+            "cost": {"from": 0, "to": 0},
+        }
 
     ai_filters = None
     if settings_row and settings_row.ai_filters:
         ai_filters = settings_row.ai_filters
+    else:
+        ai_filters = {
+            "ai_credentials": {
+                "api_key": None,
+                "avalible_providers": AVALIBLE_PROVIDERS,
+                "provider": None,
+                "avalible_models": [],
+                "model": None,
+            },
+            "filter_promt": "Нужно написать дефолтный промт и сюда вставлять",
+            "cost": {"from": 0, "to": 0},
+        }
 
     return {
         "kwork_credentials": kwork_creds,

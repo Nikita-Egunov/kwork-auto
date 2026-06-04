@@ -30,9 +30,15 @@ services:
       - APP_DB_PASSWORD=kwork_pass
       - APP_DB_NAME=kwork_db
       - PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+      - APP_CORS_ORIGINS=${APP_CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:8000}
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   frontend:
     build:
@@ -45,6 +51,10 @@ services:
       - /app/node_modules
     environment:
       - NODE_ENV=development
+      - VITE_API_URL=${VITE_API_URL:-http://localhost:8000}
+    depends_on:
+      backend: 
+        condition: service_healthy
 
 volumes:
   pgdata:
