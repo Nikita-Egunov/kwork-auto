@@ -126,19 +126,25 @@ async def scrape_and_save_announcements(
                     }
 
                     function extractFullText(el) {
-                        // After clicking "Показать полностью", the full text is now visible.
-                        // Try .d-inline first, then fallback to description selectors.
+                        // After clicking "Показать полностью", there are two .d-inline divs:
+                        // one truncated (in a hidden overflow container) and one full (visible).
+                        // Pick the one whose offsetParent is not null (i.e. actually rendered).
+                        const dInlines = el.querySelectorAll('.d-inline');
+                        for (const d of dInlines) {
+                            if (d.offsetParent !== null) {
+                                const text = d.innerText.trim();
+                                if (text.length > 20) return text;
+                            }
+                        }
+                        // Fallback: first .d-inline (may be truncated)
                         const dInline = el.querySelector('.d-inline');
                         if (dInline) return dInline.innerText.trim();
+                        // Further fallbacks
                         const descEl = el.querySelector('[class*="description"]');
                         if (descEl) return descEl.innerText.trim();
-                        // Fallback: extract text from the card, excluding the title and price
                         const clone = el.cloneNode(true);
-                        // Remove known non-description elements
                         clone.querySelectorAll('a[href*="/projects/"], .wants-card__price, .wants-card__description-higher-price, [class*="price"]').forEach(n => n.remove());
-                        const text = clone.textContent.trim();
-                        // Remove extra whitespace
-                        return text.replace(/\\s+/g, ' ');
+                        return clone.textContent.trim().replace(/\\s+/g, ' ');
                     }
 
                     const cards = document.querySelectorAll('.wants-card');
