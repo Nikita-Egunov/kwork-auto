@@ -32,6 +32,35 @@ def _deep_merge(base: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+async def ensure_default_settings(session: AsyncSession) -> Settings:
+    """Ensure a Settings row exists with defaults. Called at app startup."""
+    result = await session.execute(select(Settings).limit(1))
+    existing = result.scalar_one_or_none()
+    if existing is not None:
+        return existing
+
+    row = Settings(
+        text_ai_credentials=None,
+        use_ai_to_filter=False,
+        filters={"key_words": None, "cost": {"from": 0, "to": 0}},
+        ai_filters={
+            "ai_credentials": {
+                "api_key": None,
+                "avalible_providers": AVALIBLE_PROVIDERS,
+                "provider": None,
+                "avalible_models": [],
+                "model": None,
+            },
+            "filter_promt": "Нужно написать дефолтный промт и сюда вставлять",
+            "cost": {"from": 0, "to": 0},
+        },
+    )
+    session.add(row)
+    await session.commit()
+    logger.info("Created default Settings row at startup")
+    return row
+
+
 async def get_settings(
     session: AsyncSession,
 ) -> dict[str, Any]:

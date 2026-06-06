@@ -12,6 +12,7 @@ from app.db.session import async_session, engine
 from app.models.base import Base
 from app.models.user import User
 from app.services.browser_manager import browser_manager
+from app.services.settings_service import ensure_default_settings
 import logging
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -33,6 +34,9 @@ async def lifespan(_app: FastAPI):
     async with async_session() as session:
         result = await session.execute(select(User).limit(1))
         user = result.scalar_one_or_none()
+        # Ensure default settings row exists (with non-null filters/ai_filters)
+        await ensure_default_settings(session)
+
         if user and user.browser_session_data:
             logger.info("Restoring saved browser session on startup")
             try:
