@@ -1,4 +1,5 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
 
 
 def _to_camel(snake: str) -> str:
@@ -11,8 +12,19 @@ class CamelCaseModel(BaseModel):
 
 
 class CostRange(CamelCaseModel):
-    from_: int | None = None
-    to_: int | None = None
+    from_: int | None = Field(default=None, alias="from")
+    to_: int | None = Field(default=None, alias="to")
+
+    model_config = {
+        "json_schema_extra": {
+            "examples": [
+                {"from": 0, "to": 1000000},
+                {"from": 1000, "to": 50000}
+            ]
+        }
+    }
+
+
 
 
 class AiCredentials(CamelCaseModel):
