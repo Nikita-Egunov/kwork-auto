@@ -43,7 +43,11 @@ async def patch_user_settings(
     # Update settings fields (Settings table)
     update_kwargs = {}
     if body.text_ai_credentials is not None:
-        update_kwargs["text_ai_credentials"] = body.text_ai_credentials.model_dump()
+        creds = body.text_ai_credentials.model_dump()
+        # Strip hardcoded/fetched fields — client cannot change these
+        creds.pop("avalible_providers", None)
+        creds.pop("avalible_models", None)
+        update_kwargs["text_ai_credentials"] = creds
     if body.profile is not None:
         update_kwargs["profile"] = body.profile
     if body.system_prompt is not None:
@@ -55,7 +59,13 @@ async def patch_user_settings(
     if body.filters is not None:
         update_kwargs["filters"] = body.filters.model_dump()
     if body.ai_filters is not None:
-        update_kwargs["ai_filters"] = body.ai_filters.model_dump()
+        af = body.ai_filters.model_dump()
+        # Strip hardcoded/fetched fields from nested ai_credentials
+        inner = af.get("ai_credentials")
+        if isinstance(inner, dict):
+            inner.pop("avalible_providers", None)
+            inner.pop("avalible_models", None)
+        update_kwargs["ai_filters"] = af
 
     if update_kwargs:
         await update_settings(session, **update_kwargs)
