@@ -75,7 +75,7 @@ export const Announcement = ({
         >
           <button
             className={cn(
-              'transition-all duration-300 w-fit',
+              'transition-all duration-300 w-fit cursor-pointer',
               isOpen && 'rotate-180'
             )}
           >
