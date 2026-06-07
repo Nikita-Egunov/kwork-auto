@@ -1,27 +1,92 @@
 import { useAnnouncements } from '@/shared/api/hooks/useAnnouncements';
-import Announcement from '@/widgets/Announcement';
-import React, { useEffect } from 'react';
+import type { Announcement } from '@/shared/api/types/announcements.types';
+import AnnouncementComponent from '@/widgets/Announcement';
+import React, { useEffect, useRef, useCallback } from 'react';
 import Skeleton from 'react-loading-skeleton';
 import { Link, useNavigate } from 'react-router-dom';
 
 export const WorkList = () => {
-  const { action, getAnnouncements, announcementsResp, error, isLoading, statusCode } = useAnnouncements()
+  const { getAnnouncements, announcementsResp, error, isLoading, statusCode } = useAnnouncements()
   const navigate = useNavigate()
+  const observerRef = useRef<HTMLDivElement | null>(null)
+  const currentPageRef = useRef(1)
+  const [allAnnouncements, setAllAnnouncements] = React.useState<Announcement[]>([])
+  const [hasMore, setHasMore] = React.useState(true)
+  const [isFirstPageLoading, setIsFirstPageLoading] = React.useState(true)
 
   const handleLogin = () => {
     localStorage.removeItem('token')
-
     navigate('/login')
   }
 
+  const loadMore = useCallback(() => {
+    if (isLoading || !hasMore) return
+    const nextPage = currentPageRef.current + 1
+    currentPageRef.current = nextPage
+    getAnnouncements(nextPage)
+  }, [isLoading, hasMore, getAnnouncements])
+
+  // Intersection Observer для бесконечного скролла
   useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && !isLoading && hasMore) {
+          loadMore()
+        }
+      },
+      { threshold: 0.1, rootMargin: '100px' } // rootMargin для упреждающей загрузки
+    )
+
+    if (observerRef.current) {
+      observer.observe(observerRef.current)
+    }
+
+    return () => {
+      if (observerRef.current) {
+        observer.unobserve(observerRef.current)
+      }
+    }
+  }, [isLoading, hasMore, loadMore])
+
+  // Первоначальная загрузка
+  useEffect(() => {
+    currentPageRef.current = 1
+    setTimeout(() => {
+      setIsFirstPageLoading(true)
+      setAllAnnouncements([])
+      setHasMore(true)
+    }, 0);
     getAnnouncements(1)
   }, [])
 
+  // Сброс флага загрузки первой страницы после завершения
   useEffect(() => {
-    console.log('Status code:', statusCode);
-  }, [statusCode])
+    if (!isLoading && isFirstPageLoading) {
+      setTimeout(() => {
+        setIsFirstPageLoading(false)
+      }, 0);
+    }
+  }, [isLoading, isFirstPageLoading])
 
+  // Обновляем список при получении новых данных
+  useEffect(() => {
+    if (announcementsResp?.announcements) {
+      if (currentPageRef.current === 1) {
+        // Первая страница - заменяем
+        setAllAnnouncements(announcementsResp.announcements)
+      } else {
+        // Последующие страницы - добавляем
+        setAllAnnouncements(prev => [...prev, ...announcementsResp.announcements])
+      }
+
+      // Если сервер вернул меньше 10 объявлений, значит это последняя страница
+      if (announcementsResp.announcements.length !== 10) {
+        setTimeout(() => {
+          setHasMore(false)
+        }, 0);
+      }
+    }
+  }, [announcementsResp])
 
   return (
     <div className="md:border-l overflow-auto scrollbar-track-gray-500 scrollbar-thumb-gray-300/60 scrollbar-thin border-gray-500 col-span-2 px-2.5 h-full">
@@ -30,50 +95,73 @@ export const WorkList = () => {
           Лучшее на бирже
         </h1>
         <p className="font-medium">
-          {isLoading ? <Skeleton width={98} height={24} baseColor='#202937ff' highlightColor='#6b7281ff' /> : (
+          {(isFirstPageLoading && isLoading) || !announcementsResp?.responses ?
+            <Skeleton width={98} height={24} baseColor='#202937ff' highlightColor='#6b7281ff' /> :
             'Откликов:' + ' ' + announcementsResp?.responses
-          )}
+          }
         </p>
       </div>
-      {isLoading ? (
+
+      {isFirstPageLoading && isLoading ? (
         <div className='w-full h-full flex justify-center items-center'>
           <span className='animate-spin block h-10 aspect-square border-4 border-gray-200 border-b-gray-500 border-r-gray-500 rounded-full'></span>
         </div>
       ) : (
-        <ul className="space-y-4">
-          {announcementsResp?.announcements.map((announcement) => (
-            <li key={announcement.id}>
-              <Announcement
-                cost={announcement.cost}
-                title={announcement.title}
-                text={announcement.text}
-                disableRefresh={announcementsResp.disableRefresh}
-                onRefresh={() =>
-                  console.log('Refresh clicked for', announcement.id)
-                }
-                onApprove={() => console.log('Approved', announcement.id)}
-                onReject={() => console.log('Rejected', announcement.id)}
-                response={announcement?.response}
-                onTextAriaChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
-                  console.log('Text aria chenged', e.target.value);
-                }}
-              />
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="space-y-4">
+            {allAnnouncements.map((announcement) => (
+              <li key={announcement.id}>
+                <AnnouncementComponent
+                  cost={announcement.cost}
+                  title={announcement.title}
+                  text={announcement.text}
+                  disableRefresh={announcementsResp?.disableRefresh ?? false}
+                  onRefresh={() => console.log('Refresh clicked for', announcement.id)}
+                  onApprove={() => console.log('Approved', announcement.id)}
+                  onReject={() => console.log('Rejected', announcement.id)}
+                  response={announcement?.response}
+                  onTextAriaChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
+                    console.log('Text aria changed', e.target.value);
+                  }}
+                />
+              </li>
+            ))}
+          </ul>
+
+          {/* Индикатор загрузки следующих страниц */}
+          {isLoading && !isFirstPageLoading && (
+            <div className='flex justify-center items-center mt-4'>
+              <span className='animate-spin block h-10 aspect-square border-4 border-gray-200 border-b-gray-500 border-r-gray-500 rounded-full'></span>
+            </div>
+          )}
+
+          {/* Элемент-триггер для подгрузки следующей страницы */}
+          {hasMore && !isLoading && allAnnouncements.length > 0 && (
+            <div ref={observerRef} className='h-10' />
+          )}
+
+          {/* Сообщение о конце списка */}
+          {!hasMore && allAnnouncements.length > 0 && (
+            <div className='text-center py-4 text-gray-400 text-sm'>
+              Вы просмотрели все объявления
+            </div>
+          )}
+        </>
       )}
+
       {error && (
-        <div className='absolute top-1/2 left-1/2 -translate-1/2 space-y-2.5'>
+        <div className='absolute top-1/2 left-1/2 -translate-1/2 space-y-2.5 bg-gray-900 p-6 rounded-xl shadow-lg z-10'>
           <p className='text-red-500 text-center'>{`${error}`} {statusCode}</p>
           {statusCode === 401 && (
-            <button className='p-2.5 rounded-2xl border border-gray-500 cursor-pointer' onClick={handleLogin}>Залогиниться</button>
+            <button className='p-2.5 rounded-2xl border border-gray-500 cursor-pointer hover:bg-gray-800 transition' onClick={handleLogin}>Залогиниться</button>
           )}
         </div>
       )}
-      {announcementsResp?.announcements.length === 0 && (
+
+      {!isLoading && allAnnouncements.length === 0 && !error && (
         <div className='absolute top-1/2 left-1/2 -translate-1/2 space-y-2.5'>
           <p className='text-3xl font-bold text-center'>Ничего не найдено под ваши фильтры</p>
-          <Link to='/settings' className='p-2.5 block border border-gray-500 rounded-2xl text-center'>Изменить в настройках</Link>
+          <Link to='/settings' className='p-2.5 block border border-gray-500 rounded-2xl text-center hover:bg-gray-800 transition'>Изменить в настройках</Link>
         </div>
       )}
     </div>
