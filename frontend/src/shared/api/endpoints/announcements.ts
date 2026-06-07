@@ -7,7 +7,10 @@ import type {
 
 export const announcements = {
   get: async (page: number) =>
-    await apiClient.get<AnnouncementsResponce>(`/api/v1/announcements/${page}`),
+    await apiClient.get<AnnouncementsResponce>(
+      `/api/v1/announcements/${page}`,
+      { timeout: 0 }
+    ),
   action: async (body: ActionRequest) =>
     await apiClient.post<ActionResponce>('/api/v1/announcements/action', {
       body,

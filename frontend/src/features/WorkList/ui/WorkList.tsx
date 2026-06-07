@@ -4,7 +4,6 @@ import React, { useEffect } from 'react';
 import Skeleton from 'react-loading-skeleton';
 import { Link, useNavigate } from 'react-router-dom';
 
-const responses = 5; // MOK
 export const WorkList = () => {
   const { action, getAnnouncements, announcementsResp, error, isLoading, statusCode } = useAnnouncements()
   const navigate = useNavigate()
@@ -25,7 +24,7 @@ export const WorkList = () => {
 
 
   return (
-    <div className="border-l overflow-auto scrollbar-track-gray-500 scrollbar-thumb-gray-300/60 scrollbar-thin border-gray-500 col-span-2 px-2.5 h-full">
+    <div className="md:border-l overflow-auto scrollbar-track-gray-500 scrollbar-thumb-gray-300/60 scrollbar-thin border-gray-500 col-span-2 px-2.5 h-full">
       <div className="flex py-2.5 justify-between items-center">
         <h1 className="text-xl font-bold sm:text-2xl xl:text-3xl">
           Лучшее на бирже

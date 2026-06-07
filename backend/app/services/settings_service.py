@@ -42,7 +42,7 @@ async def ensure_default_settings(session: AsyncSession) -> Settings:
     row = Settings(
         text_ai_credentials=None,
         use_ai_to_filter=False,
-        filters={"key_words": None, "cost": {"from": 0, "to": 0}},
+        filters={"key_words": None, "cost": {"from_": 0, "to_": 0}},
         ai_filters={
             "ai_credentials": {
                 "api_key": None,
@@ -52,7 +52,7 @@ async def ensure_default_settings(session: AsyncSession) -> Settings:
                 "model": None,
             },
             "filter_promt": "Нужно написать дефолтный промт и сюда вставлять",
-            "cost": {"from": 0, "to": 0},
+            "cost": {"from_": 0, "to_": 0},
         },
     )
     session.add(row)
@@ -110,8 +110,9 @@ async def get_settings(
     else:
         filters = {
             "key_words": None,
-            "cost": {"from": 0, "to": 0},
+            "cost": {"from_": 0, "to_": 0},
         }
+
 
     ai_filters = None
     if settings_row and settings_row.ai_filters:
@@ -126,8 +127,9 @@ async def get_settings(
                 "model": None,
             },
             "filter_promt": "Нужно написать дефолтный промт и сюда вставлять",
-            "cost": {"from": 0, "to": 0},
+            "cost": {"from_": 0, "to_": 0},
         }
+
 
     return {
         "kwork_credentials": kwork_creds,

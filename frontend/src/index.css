@@ -1,6 +1,6 @@
 @import "tailwindcss";
 @plugin 'tailwind-scrollbar';
-@import "react-loading-skeleton/dist/skeleton.css" layer(base);
+@import "/node_modules/react-loading-skeleton/dist/skeleton.css" layer(base);
 
 @layer base {
   body {
@@ -11,6 +11,9 @@
     @apply min-h-screen;
   }
 
+  * {
+    @apply selection:bg-gray-500 selection:text-gray-200;
+  }
 }
 
 @layer components {
