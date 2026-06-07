@@ -244,23 +244,10 @@ async def scrape_and_save_announcements(
         await session.commit()
         logger.info("Saved %d new announcements to DB", len(filtered_new))
 
-    # 7. Combine existing and new projects, then paginate
-    all_projects = existing_projects + [Announcement(
-        id=proj["id"],
-        title=proj["title"],
-        description=proj["text"],
-        price=proj["cost"],
-        url=proj["url"],
-        response=proj.get("response"),
-    ) for proj in filtered_new]
-
-    # Sort by ID or creation date to maintain consistent ordering
-    all_projects.sort(key=lambda x: x.id, reverse=True)
-
-    total = len(all_projects)
-    start = (page_num - 1) * per_page
-    end = start + per_page
-    page_items = all_projects[start:end]
+    # 8. Get paginated results from DB to ensure consistent pagination
+    # Use the same function that the endpoint uses for pagination
+    page_items, total = await get_announcements_from_db(session, page_num, per_page)
+    logger.info("Returning page %d with %d items (total in DB: %d)", page_num, len(page_items), total)
 
     # Convert Announcement objects to dicts for return type compatibility
     page_items_dicts = [{

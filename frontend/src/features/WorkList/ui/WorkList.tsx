@@ -6,13 +6,14 @@ import Skeleton from 'react-loading-skeleton';
 import { Link, useNavigate } from 'react-router-dom';
 
 export const WorkList = () => {
-  const { getAnnouncements, announcementsResp, error, isLoading, statusCode } = useAnnouncements()
+  const { action, getAnnouncements, announcementsResp, error, isLoading, statusCode } = useAnnouncements()
   const navigate = useNavigate()
   const observerRef = useRef<HTMLDivElement | null>(null)
   const currentPageRef = useRef(1)
   const [allAnnouncements, setAllAnnouncements] = React.useState<Announcement[]>([])
   const [hasMore, setHasMore] = React.useState(true)
   const [isFirstPageLoading, setIsFirstPageLoading] = React.useState(true)
+  const emptyResponseCount = useRef(0)
 
   const handleLogin = () => {
     localStorage.removeItem('token')
@@ -79,11 +80,15 @@ export const WorkList = () => {
         setAllAnnouncements(prev => [...prev, ...announcementsResp.announcements])
       }
 
-      // Если сервер вернул меньше 10 объявлений, значит это последняя страница
-      if (announcementsResp.announcements.length !== 10) {
+      if (emptyResponseCount.current >= 3) {
         setTimeout(() => {
           setHasMore(false)
         }, 0);
+      }
+
+      // Если сервер вернул меньше 10 объявлений, значит это последняя страница
+      if (announcementsResp.announcements.length === 0) {
+        emptyResponseCount.current++
       }
     }
   }, [announcementsResp])
@@ -116,13 +121,11 @@ export const WorkList = () => {
                   title={announcement.title}
                   text={announcement.text}
                   disableRefresh={announcementsResp?.disableRefresh ?? false}
-                  onRefresh={() => console.log('Refresh clicked for', announcement.id)}
-                  onApprove={() => console.log('Approved', announcement.id)}
-                  onReject={() => console.log('Rejected', announcement.id)}
                   response={announcement?.response}
                   onTextAriaChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
                     console.log('Text aria changed', e.target.value);
                   }}
+                  id={announcement.id}
                 />
               </li>
             ))}
@@ -130,7 +133,7 @@ export const WorkList = () => {
 
           {/* Индикатор загрузки следующих страниц */}
           {isLoading && !isFirstPageLoading && (
-            <div className='flex justify-center items-center mt-4'>
+            <div className='flex justify-center items-center py-4'>
               <span className='animate-spin block h-10 aspect-square border-4 border-gray-200 border-b-gray-500 border-r-gray-500 rounded-full'></span>
             </div>
           )}
@@ -149,19 +152,24 @@ export const WorkList = () => {
         </>
       )}
 
-      {error && (
-        <div className='absolute top-1/2 left-1/2 -translate-1/2 space-y-2.5 bg-gray-900 p-6 rounded-xl shadow-lg z-10'>
+      {error && ((statusCode === 401) ? (
+        <div className='bg-gray-700 p-2.5 rounded-2xl absolute top-1/2 left-1/2 -translate-1/2 space-y-2.5 z-10'>
           <p className='text-red-500 text-center'>{`${error}`} {statusCode}</p>
-          {statusCode === 401 && (
-            <button className='p-2.5 rounded-2xl border border-gray-500 cursor-pointer hover:bg-gray-800 transition' onClick={handleLogin}>Залогиниться</button>
-          )}
+          <button className='p-2.5 block rounded-2xl border border-gray-500 cursor-pointer mx-auto' onClick={handleLogin}>Залогиниться</button>
         </div>
-      )}
+      ) : (
+        <div className='bg-gray-700 p-2.5 rounded-2xl absolute top-1/2 left-1/2 -translate-1/2 space-y-2.5 z-10'>
+          <p className='text-red-500 text-center'>Ошибка</p>
+          <button className='p-2.5 block rounded-2xl border border-gray-500 cursor-pointer mx-auto' onClick={() => {
+            window.location.reload()
+          }}>Обновить страницу</button>
+        </div>
+      ))}
 
       {!isLoading && allAnnouncements.length === 0 && !error && (
         <div className='absolute top-1/2 left-1/2 -translate-1/2 space-y-2.5'>
           <p className='text-3xl font-bold text-center'>Ничего не найдено под ваши фильтры</p>
-          <Link to='/settings' className='p-2.5 block border border-gray-500 rounded-2xl text-center hover:bg-gray-800 transition'>Изменить в настройках</Link>
+          <Link to='/settings' className='p-2.5 block border border-gray-500 rounded-2xl text-center'>Изменить в настройках</Link>
         </div>
       )}
     </div>

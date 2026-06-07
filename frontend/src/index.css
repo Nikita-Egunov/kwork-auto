@@ -36,3 +36,17 @@
 @utility animate-slide {
   animation: slide-away 1s ease-in-out infinite;
 }
+
+@keyframes error-shake {
+  from {
+    transform: translateX(-10%);
+  }
+
+  to {
+    transform: translateX(10%);
+  }
+}
+
+@utility animate-shake {
+  animation: error-shake 0.1s ease-in-out 3 alternate;
+}

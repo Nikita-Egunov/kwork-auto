@@ -1,3 +1,5 @@
+import { useAiResponse } from '@/shared/api/hooks/useAiResponse';
+import { useAnnouncements } from '@/shared/api/hooks/useAnnouncements';
 import useBreakpoints from '@/shared/hooks';
 import cn from '@/shared/lib';
 import Textarea from '@/shared/ui';
@@ -12,9 +14,7 @@ interface AnnouncementProps {
   text: string;
   response?: string;
   disableRefresh: boolean;
-  onRefresh: () => void;
-  onApprove: () => void;
-  onReject: () => void;
+  id: number;
   onTextAriaChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
 }
 
@@ -24,10 +24,8 @@ export const Announcement = ({
   text,
   response,
   disableRefresh,
-  onRefresh,
-  onApprove,
-  onReject,
   onTextAriaChange,
+  id
 }: AnnouncementProps) => {
   const [fontSize, setFontSize] = useState(18);
   const [maxChars, setMaxChars] = useState(70);
@@ -35,11 +33,43 @@ export const Announcement = ({
   const { windowWidth, onBreakpoint } = useBreakpoints();
   const [isOpen, setIsOpen] = useState(false);
   const [textAriaValue, settextAriaValue] = useState(response);
+  const { action } = useAnnouncements()
+  const { aiResponseData, error, getAiResponse, isLoading } = useAiResponse()
 
   const handleTextAriaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     settextAriaValue(e.target.value);
     onTextAriaChange(e);
   };
+
+  const handleRefresh = async () => {
+    await getAiResponse(id)
+  }
+
+  useEffect(() => {
+    if (aiResponseData && !isLoading && !error) {
+      setTimeout(() => {
+        settextAriaValue(aiResponseData.aiResponse)
+      }, 0);
+    }
+  }, [aiResponseData])
+
+  const handleAppruve = async () => {
+    if (!textAriaValue || textAriaValue.length === 0) return
+
+    await action({
+      appruve: true,
+      id: id,
+      response: textAriaValue
+    })
+  }
+
+  const handleReject = async () => {
+    await action({
+      id: id,
+      appruve: false,
+    })
+  }
+
 
   useEffect(() => {
     onBreakpoint({
@@ -107,23 +137,29 @@ export const Announcement = ({
           </h3>
         </div>
         <div className="flex gap-2.5">
-          <Reject className="cursor-pointer" onClick={onReject} />
-          <Approve className="cursor-pointer" onClick={onApprove} />
+          <Reject className="cursor-pointer" onClick={handleReject} />
+          <Approve className="cursor-pointer" onClick={handleAppruve} />
         </div>
       </div>
       {isOpen && (
         <div className="">
-          <h3 className="xl:hidden text-2xl font-bold border-b border-gray-500 mb-1 py-1">
-            {titleProps}
-          </h3>
+          <div className='flex gap-2.5 justify-between items-center border-b border-gray-500 mb-1 py-1'>
+            <h3 className="xl:hidden text-2xl font-bold">
+              {titleProps}
+            </h3>
+            <a target='_blank' href={`https://kwork.ru/projects/${id}/view`}>Ссылка</a>
+          </div>
           <p className="sm:hidden text-lg font-medium mb-2.5">Цена: {cost}₽</p>
           <p>{text}</p>
           <div className="flex justify-between items-center mt-2.5 py-1">
             <h4 className="font-bold text-xl">Ваш отклик</h4>
             <Refresh
-              onClick={onRefresh}
+              onClick={handleRefresh}
               disabled={disableRefresh}
-              className="cursor-pointer"
+              className={cn("cursor-pointer",
+                isLoading && "animate-spin",
+                error && 'animate-shake'
+              )}
             />
           </div>
           <Textarea

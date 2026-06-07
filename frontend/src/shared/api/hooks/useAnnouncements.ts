@@ -16,10 +16,19 @@ export const useAnnouncements = () => {
     try {
       setIsLoading(true);
 
-      const resp = await announcements.get(page).catch((resp) => {
-        setStatusCode(resp.status);
-
-        throw new Error(resp.statusText);
+      const resp = await announcements.get(page).catch((error) => {
+        if (error.response) {
+          // Сервер ответил с кодом 4xx/5xx
+          setStatusCode(error.response.status);
+          throw new Error(error.response.statusText);
+        } else if (error.request) {
+          // Запрос был сделан, но нет ответа (сетевая ошибка)
+          setStatusCode(0);
+          throw new Error('Network error');
+        } else {
+          // Что-то пошло не так при настройке запроса
+          throw new Error(error.message);
+        }
       });
 
       if (resp.status !== 200) throw new Error(resp.statusText);
