@@ -6,7 +6,7 @@ import Skeleton from 'react-loading-skeleton';
 import { Link, useNavigate } from 'react-router-dom';
 
 export const WorkList = () => {
-  const { action, getAnnouncements, announcementsResp, error, isLoading, statusCode } = useAnnouncements()
+  const { getAnnouncements, announcementsResp, error, isLoading, statusCode } = useAnnouncements()
   const navigate = useNavigate()
   const observerRef = useRef<HTMLDivElement | null>(null)
   const currentPageRef = useRef(1)
