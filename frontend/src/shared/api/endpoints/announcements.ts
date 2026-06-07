@@ -12,7 +12,5 @@ export const announcements = {
       { timeout: 0 }
     ),
   action: async (body: ActionRequest) =>
-    await apiClient.post<ActionResponce>('/api/v1/announcements/action', {
-      body,
-    }),
+    await apiClient.post<ActionResponce>('/api/v1/announcements/action', body),
 };

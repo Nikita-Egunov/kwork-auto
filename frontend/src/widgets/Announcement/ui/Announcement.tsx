@@ -35,6 +35,7 @@ export const Announcement = ({
   const [textAriaValue, settextAriaValue] = useState(response);
   const { action } = useAnnouncements()
   const { aiResponseData, error, getAiResponse, isLoading } = useAiResponse()
+  const [isVisible, setIsVisible] = useState(true)
 
   const handleTextAriaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     settextAriaValue(e.target.value);
@@ -68,6 +69,8 @@ export const Announcement = ({
       id: id,
       appruve: false,
     })
+
+    setIsVisible(false)
   }
 
 
@@ -95,6 +98,8 @@ export const Announcement = ({
   const handelOpen = () => {
     setIsOpen((prev) => !prev);
   };
+
+  if (!isVisible) return null
 
   return (
     <div className="p-2.5 border-y border-gray-500">
