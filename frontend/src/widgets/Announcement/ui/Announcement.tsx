@@ -62,6 +62,8 @@ export const Announcement = ({
       id: id,
       response: textAriaValue
     })
+
+    setIsVisible(false)
   }
 
   const handleReject = async () => {
