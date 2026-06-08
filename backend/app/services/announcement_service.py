@@ -149,12 +149,19 @@ async def fetch_and_get_announcements(
     page: int = 1,
     per_page: int = 10,
 ) -> tuple[list["Announcement"], int, int, bool]:
+    logger.info("Fetching announcements for page %d (per_page: %d)", page, per_page)
     projects, total, responses_count, disable_refresh = await scrape_and_save_announcements(
         session, page_num=page, per_page=per_page,
     )
+    logger.info("Received %d projects from scraper for page %d", len(projects), page)
+
     announcements: list[Announcement] = []
     for proj in projects:
         obj = await session.get(Announcement, proj["id"])
         if obj:
             announcements.append(obj)
+        else:
+            logger.warning("Project %d from scraper not found in DB", proj["id"])
+
+    logger.info("Returning %d announcements for page %d (total: %d)", len(announcements), page, total)
     return announcements, total, responses_count, disable_refresh
