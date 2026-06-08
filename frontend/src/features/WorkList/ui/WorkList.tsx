@@ -94,7 +94,7 @@ export const WorkList = () => {
   }, [announcementsResp])
 
   return (
-    <div className="md:border-l overflow-auto scrollbar-track-gray-500 scrollbar-thumb-gray-300/60 scrollbar-thin border-gray-500 col-span-2 px-2.5 h-full">
+    <div className="md:border-l relative overflow-auto scrollbar-track-gray-500 scrollbar-thumb-gray-300/60 scrollbar-thin border-gray-500 col-span-2 px-2.5 h-full">
       <div className="flex py-2.5 justify-between items-center">
         <h1 className="text-xl font-bold sm:text-2xl xl:text-3xl">
           Лучшее на бирже
