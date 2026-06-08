@@ -44,7 +44,7 @@ export const LoginPage = () => {
             <input value={loginInput} onChange={handleInputLogin} name="login" className='w-full border-b border-gray-500 block focus-visible:outline-none focus-visible:border-b-gray-200' placeholder='login от kwork' type="text" />
             <input value={pass} onChange={handleInputPass} name="password" className='w-full border-b border-gray-500 pt-2.5 block focus-visible:outline-none focus-visible:border-b-gray-200' placeholder='Пароль' type="text" />
           </div>
-          <button disabled={!canSubmit} className={cn('w-10 cursor-pointer group h-10 border-4 border-gray-500 flex justify-center items-center rounded-full -mb-2.5',
+          <button disabled={!canSubmit} className={cn('w-10 focus-visible:outline focus-visible:outline-gray-200 cursor-pointer group h-10 border-4 border-gray-500 flex justify-center items-center rounded-full -mb-2.5',
             'relative',
             !canSubmit && 'cursor-not-allowed'
           )}>
