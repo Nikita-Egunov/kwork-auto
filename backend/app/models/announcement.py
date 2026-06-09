@@ -18,6 +18,7 @@ class Announcement(Base):
     status: Mapped[str | None] = mapped_column(String(50), nullable=True)
     url: Mapped[str | None] = mapped_column(String(512), nullable=True)
     response: Mapped[str | None] = mapped_column(Text, nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
