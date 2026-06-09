@@ -95,7 +95,7 @@ try:
 ``https://host.api.ru/api/v1/announcements/action``
 
 ```python
-  if not body.appruve:
+  if not body.approve:
         # Пользователь отклонил — просто выходим
         logger.info("User declined offer for announcement %s", body.id)
         return AnnouncementActionResponse(message="OK")

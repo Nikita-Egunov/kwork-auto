@@ -163,5 +163,8 @@ async def fetch_and_get_announcements(
         else:
             logger.warning("Project %d from scraper not found in DB", proj["id"])
 
-    logger.info("Returning %d announcements for page %d (total: %d)", len(announcements), page, total)
-    return announcements, total, responses_count, disable_refresh
+    # Filter out non-pending announcements
+    pending_announcements = [ann for ann in announcements if ann.status == "pending"]
+
+    logger.info("Returning %d pending announcements for page %d (total: %d)", len(pending_announcements), page, total)
+    return pending_announcements, total, responses_count, disable_refresh

@@ -58,7 +58,7 @@ export const Announcement = ({
     if (!textAriaValue || textAriaValue.length === 0) return
 
     await action({
-      appruve: true,
+      approve: true,
       id: id,
       response: textAriaValue
     })
@@ -69,7 +69,7 @@ export const Announcement = ({
   const handleReject = async () => {
     await action({
       id: id,
-      appruve: false,
+      approve: false,
     })
 
     setIsVisible(false)
