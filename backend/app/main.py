@@ -1,3 +1,5 @@
+import asyncio
+
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,6 +15,7 @@ from app.models.base import Base
 from app.models.user import User
 from app.services.browser_manager import browser_manager
 from app.services.settings_service import ensure_default_settings
+from app.services.announcement_service import cleanup_expired_announcements_loop
 import logging
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -30,6 +33,10 @@ logging.basicConfig(
 async def lifespan(_app: FastAPI):
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+
+    cleanup_task = asyncio.create_task(
+        cleanup_expired_announcements_loop(async_session)
+    )
 
     async with async_session() as session:
         result = await session.execute(select(User).limit(1))
@@ -52,6 +59,11 @@ async def lifespan(_app: FastAPI):
 
     yield
 
+    cleanup_task.cancel()
+    try:
+        await cleanup_task
+    except asyncio.CancelledError:
+        pass
     await browser_manager.stop()
     await engine.dispose()
 
