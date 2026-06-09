@@ -15,7 +15,7 @@ export interface Announcement {
 
 export interface ActionRequest {
   id: number;
-  appruve: boolean;
+  approve: boolean;
   response?: string;
 }
 

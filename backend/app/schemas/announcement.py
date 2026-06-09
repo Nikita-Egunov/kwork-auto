@@ -33,7 +33,7 @@ class AnnouncementsListResponse(BaseModel):
 
 class AnnouncementActionRequest(BaseModel):
     id: int
-    appruve: bool
+    approve: bool
     response: str | None = None
 
 

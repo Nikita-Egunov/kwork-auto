@@ -237,8 +237,9 @@ async def scrape_and_save_announcements(
             price=proj["cost"],
             url=proj["url"],
             response=proj.get("response"),
+            status="pending",
         )
-        session.merge(announcement)
+        await session.merge(announcement)
 
     if filtered_new:
         await session.commit()
