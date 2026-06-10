@@ -32,7 +32,9 @@ def parse_time_remaining(text: str | None) -> timedelta | None:
 
     d_match = re.search(r'(\d+)\s*д\.', text)
     h_match = re.search(r'(\d+)\s*ч\.', text)
-    m_match = re.search(r'(\d+)\s*м\.', text)
+    m_match = re.search(r'(\d+)\s*мин\.', text)
+    if not m_match:
+        m_match = re.search(r'(\d+)\s*м\.', text)
 
     if d_match:
         days = int(d_match.group(1))
@@ -129,15 +131,21 @@ async def scrape_and_save_announcements(
         projects_data = await page.evaluate("""
             () => {
                 function findContainer(el) {
-                    // Walk up to find a container that has rouble signs
+                    // Walk up to find a container that has BOTH price (₽) and time remaining
                     let node = el.parentElement;
-                    for (let i = 0; i < 6; i++) {
+                    for (let i = 0; i < 8; i++) {
                         if (!node) break;
-                        if (node.innerText && node.innerText.includes('₽')) return node;
+                        if (node.innerText && node.innerText.includes('₽') && /д\.|ч\.|мин\.|м\.|остал/i.test(node.innerText)) {
+                            return node;
+                        }
                         node = node.parentElement;
                     }
-                    // Fallback: closest card-like element
-                    return el.closest('[class*="card"], [class*="item"], li, article, div[id], div[class]') || el.parentElement.parentElement;
+                    // Fallback: walk up to grab a broader container
+                    node = el;
+                    for (let i = 0; i < 6; i++) {
+                        if (node.parentElement) node = node.parentElement;
+                    }
+                    return node;
                 }
 
                 function extractPrices(el) {
@@ -151,10 +159,25 @@ async def scrape_and_save_announcements(
                 }
 
                 function extractTimeRemaining(card) {
-                    // Search the card's text for "Осталось:" pattern — robust against CSS class changes
+                    // Search the card's text for time patterns like "2 д. 23 ч." or "23 ч. 15 мин."
                     const text = card.innerText || '';
-                    const match = text.match(/Осталось:\s*([\d\sдчм\.]+)/);
-                    return match ? match[1].trim() : '';
+                    // Try with "Осталось" label first (case-insensitive)
+                    const labelMatch = text.match(/Осталось[:\\s]*([^\\n]*)/i);
+                    if (labelMatch) {
+                        const afterLabel = labelMatch[1].trim();
+                        // Match: digits + unit (д./ч./мин./м.) possibly repeated
+                        const timeMatch = afterLabel.match(/(\\d+)\\s*[дч]\\.\\s*(?:\\d+\\s*(?:мин|[дчм])\\.)?/i);
+                        if (timeMatch) return timeMatch[0].trim();
+                        // Try minutes-only: "X мин."
+                        const minMatch = afterLabel.match(/(\\d+)\\s*мин\\./i);
+                        if (minMatch) return minMatch[0].trim();
+                        return afterLabel.substring(0, 25);
+                    }
+                    // Fallback: search entire card text for time pattern
+                    let timeMatch = text.match(/(\\d+)\\s*[дч]\\.\\s*(?:\\d+\\s*(?:мин|[дчм])\\.)?/i);
+                    if (timeMatch) return timeMatch[0].trim();
+                    timeMatch = text.match(/(\\d+)\\s*мин\\./i);
+                    return timeMatch ? timeMatch[0].trim() : '';
                 }
 
                 function extractFullText(el) {
@@ -179,7 +202,7 @@ async def scrape_and_save_announcements(
                     return clone.textContent.trim().replace(/\\s+/g, ' ');
                 }
 
-                const cards = document.querySelectorAll('.wants-card');
+                const cards = document.querySelectorAll('.want-card');
                 if (!cards.length) {
                     const links = document.querySelectorAll('a[href*="/projects/"]');
                     const seen = new Set();
