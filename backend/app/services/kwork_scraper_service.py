@@ -151,17 +151,10 @@ async def scrape_and_save_announcements(
                 }
 
                 function extractTimeRemaining(card) {
-                    // Find the span with "Осталось:" in want-card__informers-row
-                    const infoRow = card.querySelector('.want-card__informers-row');
-                    if (!infoRow) return '';
-                    const spans = infoRow.querySelectorAll('span.mr8');
-                    for (const span of spans) {
-                        const txt = span.innerText || '';
-                        if (txt.includes('Осталось:')) {
-                            return txt.replace('Осталось:', '').trim();
-                        }
-                    }
-                    return '';
+                    // Search the card's text for "Осталось:" pattern — robust against CSS class changes
+                    const text = card.innerText || '';
+                    const match = text.match(/Осталось:\s*([\d\sдчм\.]+)/);
+                    return match ? match[1].trim() : '';
                 }
 
                 function extractFullText(el) {
