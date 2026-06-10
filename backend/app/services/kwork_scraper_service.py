@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import re
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from sqlalchemy import select, func
@@ -16,6 +17,34 @@ logger = logging.getLogger(__name__)
 KWORK_PROJECTS_URL = f"{app_settings.kwork_url}/projects"
 
 _DEFAULT_MIN_MATCH_SCORE = 3
+
+
+def parse_time_remaining(text: str | None) -> timedelta | None:
+    """
+    Parse Kwork time remaining string like "2 д. 23 ч." or "23 ч. 15 м." into a timedelta.
+    Returns None if the string is empty or unparseable.
+    """
+    if not text:
+        return None
+    days = 0
+    hours = 0
+    minutes = 0
+
+    d_match = re.search(r'(\d+)\s*д\.', text)
+    h_match = re.search(r'(\d+)\s*ч\.', text)
+    m_match = re.search(r'(\d+)\s*м\.', text)
+
+    if d_match:
+        days = int(d_match.group(1))
+    if h_match:
+        hours = int(h_match.group(1))
+    if m_match:
+        minutes = int(m_match.group(1))
+
+    if days == 0 and hours == 0 and minutes == 0:
+        return None
+
+    return timedelta(days=days, hours=hours, minutes=minutes)
 
 
 def _score_keyword_match(title: str, text: str, keywords: list[str]) -> int:
@@ -121,6 +150,20 @@ async def scrape_and_save_announcements(
                     return [nums[0], nums[nums.length-1]];
                 }
 
+                function extractTimeRemaining(card) {
+                    // Find the span with "Осталось:" in want-card__informers-row
+                    const infoRow = card.querySelector('.want-card__informers-row');
+                    if (!infoRow) return '';
+                    const spans = infoRow.querySelectorAll('span.mr8');
+                    for (const span of spans) {
+                        const txt = span.innerText || '';
+                        if (txt.includes('Осталось:')) {
+                            return txt.replace('Осталось:', '').trim();
+                        }
+                    }
+                    return '';
+                }
+
                 function extractFullText(el) {
                     // After clicking "Показать полностью", there are two .d-inline divs:
                     // one truncated (in a hidden overflow container) and one full (visible).
@@ -162,7 +205,8 @@ async def scrape_and_save_announcements(
 
                         const [costLower, costHigher] = extractPrices(container);
                         const cost = Math.floor((costLower + (costHigher || costLower)) / 2);
-                        results.push({id: parseInt(id), title: title, text: text, cost: cost, url: 'https://kwork.ru/projects/' + id});
+                        const timeRemaining = extractTimeRemaining(container);
+                        results.push({id: parseInt(id), title: title, text: text, cost: cost, url: 'https://kwork.ru/projects/' + id, timeRemaining: timeRemaining});
                     });
                     return results;
                 }
@@ -179,7 +223,8 @@ async def scrape_and_save_announcements(
 
                     const [costLower, costHigher] = extractPrices(card);
                     const cost = Math.floor((costLower + (costHigher || costLower)) / 2);
-                    return {id: id, title: title, text: text, cost: cost, url: 'https://kwork.ru/projects/' + id};
+                    const timeRemaining = extractTimeRemaining(card);
+                    return {id: id, title: title, text: text, cost: cost, url: 'https://kwork.ru/projects/' + id, timeRemaining: timeRemaining};
                 }).filter(p => p && p.id);
             }
         """)
@@ -202,20 +247,28 @@ async def scrape_and_save_announcements(
         } for ann in existing_announcements]
         return existing_dicts, total, responses_count, disable_refresh
 
-    # 3. Check which projects are new and need processing
+    # 3. Parse timeRemaining for all scraped projects and compute expires_at
+    now = datetime.now(timezone.utc)
+    for proj in scraped_projects:
+        td = parse_time_remaining(proj.get("timeRemaining", ""))
+        proj["expires_at"] = (now + td).replace(second=0, microsecond=0) if td else None
+
+    # 4. Update expires_at for existing projects, collect new ones
     new_projects = []
-    existing_projects = []
 
     for proj in scraped_projects:
         existing = await session.get(Announcement, proj["id"])
         if existing:
-            existing_projects.append(existing)
+            if existing.expires_at != proj["expires_at"]:
+                existing.expires_at = proj["expires_at"]
         else:
             new_projects.append(proj)
 
-    logger.info("Found %d new projects and %d existing projects", len(new_projects), len(existing_projects))
+    if new_projects or scraped_projects:
+        await session.commit()
+        logger.info("Updated expires_at for %d projects, found %d new", len(scraped_projects) - len(new_projects), len(new_projects))
 
-    # 4. Apply filters only to new projects
+    # 5. Apply filters only to new projects
     filtered_new = new_projects
     if not use_ai and filters and new_projects:
         filtered_new = _apply_keyword_filters(new_projects, filters)
@@ -224,11 +277,11 @@ async def scrape_and_save_announcements(
 
     logger.info("Filtered new projects: %d -> %d", len(new_projects), len(filtered_new))
 
-    # 5. Generate AI responses for new filtered projects
+    # 6. Generate AI responses for new filtered projects
     if not disable_refresh and filtered_new:
         await _generate_responses(session, filtered_new, settings_row)  # type: ignore[arg-type]
 
-    # 6. Save new projects to DB
+    # 7. Save new projects to DB
     for proj in filtered_new:
         announcement = Announcement(
             id=proj["id"],
@@ -238,6 +291,7 @@ async def scrape_and_save_announcements(
             url=proj["url"],
             response=proj.get("response"),
             status="pending",
+            expires_at=proj.get("expires_at"),
         )
         await session.merge(announcement)
 
