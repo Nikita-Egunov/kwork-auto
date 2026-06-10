@@ -1,7 +1,9 @@
+import asyncio
 import json
 import logging
 import random
 import string
+from datetime import datetime, timezone
 
 import httpx
 from sqlalchemy import select, func
@@ -13,6 +15,40 @@ from app.services.kwork_scraper_service import scrape_and_save_announcements
 
 
 logger = logging.getLogger(__name__)
+
+
+_CLEANUP_INTERVAL = 300  # 5 minutes
+
+
+async def cleanup_expired_announcements_loop(session_factory):
+    """Periodic task that deletes announcements whose expires_at has passed."""
+    logger.info("Expired announcement cleanup task started (interval: %ds)", _CLEANUP_INTERVAL)
+    while True:
+        try:
+            async with session_factory() as session:
+                now = datetime.now(timezone.utc)
+                result = await session.execute(
+                    select(Announcement).where(
+                        Announcement.expires_at.isnot(None),
+                        Announcement.expires_at <= now,
+                    )
+                )
+                expired = list(result.scalars().all())
+                if expired:
+                    ids = [a.id for a in expired]
+                    logger.info("Deleting %d expired announcements: %s", len(expired), ids)
+                    for a in expired:
+                        await session.delete(a)
+                    await session.commit()
+                else:
+                    logger.debug("No expired announcements found")
+        except asyncio.CancelledError:
+            logger.info("Expired announcement cleanup task cancelled")
+            break
+        except Exception:
+            logger.exception("Error in expired announcement cleanup")
+
+        await asyncio.sleep(_CLEANUP_INTERVAL)
 
 
 def _generate_boundary() -> str:
