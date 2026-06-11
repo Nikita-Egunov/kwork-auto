@@ -12,6 +12,8 @@ export const useAiResponse = () => {
   const getAiResponse = async (id: number) => {
     try {
       setIsLoading(true);
+      setError(null);
+
       const resp = await aiResponse.get(id);
 
       setAiResponseData(resp.data);
