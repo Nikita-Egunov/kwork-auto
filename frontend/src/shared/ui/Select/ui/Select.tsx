@@ -11,7 +11,7 @@ interface SelectProps {
   className?: string
   label?: string
   error?: string
-  options: SelectOption[]
+  options: SelectOption[] | []
   value?: string
   onChange?: (value: string) => void
   placeholder?: string
@@ -104,7 +104,7 @@ export const Select = ({
   return (
     <div className={cn(
 
-      'text-gray-200 border border-gray-500 bg-gray-500/15 rounded-[20px] w-fit p-2.5',
+      'text-gray-200 border border-gray-500 bg-gray-500/15 rounded-[20px] w-fit',
       'placeholder:text-[16px] placeholder:text-white/45',
       'focus-within:outline-gray-200 focus-within:outline ', className,
       disabled && ''
@@ -122,7 +122,7 @@ export const Select = ({
       >
         <div
           className={cn(
-            "custom-select-trigger text-white/45 flex items-center gap-2.5  cursor-pointer justify-between",
+            "custom-select-trigger p-2.5 text-white/45 flex items-center gap-2.5  cursor-pointer justify-between",
             selectedOption && 'text-white'
           )}
           onClick={() => !disabled && setIsOpen(!isOpen)}
@@ -135,36 +135,38 @@ export const Select = ({
           <span className="ml-2.5 custom-select-arrow">
             {isOpen ? (
               <svg width="31" height="16" viewBox="0 0 31 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M-0.38092 0.371063L15.1191 14.3711L30.6191 0.371063" stroke="#6A7282" />
+                <path d="M0 15.4271L15.1191 0.698059L30.2382 15.4271" stroke="#6A7282" />
               </svg>
             ) : (
               <svg width="31" height="16" viewBox="0 0 31 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M0 15.4271L15.1191 0.698059L30.2382 15.4271" stroke="#6A7282" />
+                <path d="M-0.38092 0.371063L15.1191 14.3711L30.6191 0.371063" stroke="#6A7282" />
               </svg>
             )}
           </span>
         </div>
 
         {isOpen && (
-          <ul className="custom-select-options border-t border-gray-400 mt-1.25" role="listbox">
-            {options.map((option, index) => (
-              <li
-                key={option.value}
-                className={cn(
-                  'py-0.5 border-b border-gray-400 px-1.25 cursor-pointer',
-                  'hover:font-bold',
-                  option.value === selectedValue && 'bg-white/6 hover:font-normal cursor-auto',
-                  index === highlightedIndex && '',
-                  option.disabled && '',
-                )}
-                onClick={() => !option.disabled && handleOptionClick(option.value)}
-                role="option"
-                aria-selected={option.value === selectedValue}
-              >
-                {option.label}
-              </li>
-            ))}
-          </ul>
+          <div className='relative'>
+            <ul className="custom-select-options max-h-75 scrollbar-thin scrollbar-track-gray-500 scrollbar-thumb-gray-300/60 overflow-y-auto border border-gray-500 w-full bg-gray-700 p-2.5 rounded-2xl absolute top-0 left-0 mt-1.25" role="listbox">
+              {options.map((option, index) => (
+                <li
+                  key={option.value}
+                  className={cn(
+                    'py-0.5 border-b border-gray-400 px-1.25 cursor-pointer',
+                    'hover:font-bold',
+                    option.value === selectedValue && 'bg-white/6 hover:font-normal cursor-auto',
+                    index === highlightedIndex && '',
+                    option.disabled && '',
+                  )}
+                  onClick={() => !option.disabled && handleOptionClick(option.value)}
+                  role="option"
+                  aria-selected={option.value === selectedValue}
+                >
+                  {option.label}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </div>
       {error && <div className="custom-select-error-message">{error}</div>}
