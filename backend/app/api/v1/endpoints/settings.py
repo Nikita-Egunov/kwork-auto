@@ -59,7 +59,7 @@ async def patch_user_settings(
     if body.filters is not None:
         update_kwargs["filters"] = body.filters.model_dump()
     if body.ai_filters is not None:
-        af = body.ai_filters.model_dump()
+        af = body.ai_filters.model_dump(exclude_none=True)
         # Strip hardcoded/fetched fields from nested ai_credentials
         inner = af.get("ai_credentials")
         if isinstance(inner, dict):

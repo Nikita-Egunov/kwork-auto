@@ -53,6 +53,7 @@ async def ensure_default_settings(session: AsyncSession) -> Settings:
             },
             "filter_promt": "Нужно написать дефолтный промт и сюда вставлять",
             "cost": {"from_": 0, "to_": 0},
+            "score": 5,
         },
     )
     session.add(row)
@@ -117,6 +118,24 @@ async def get_settings(
     ai_filters = None
     if settings_row and settings_row.ai_filters:
         ai_filters = settings_row.ai_filters
+        # Also fetch available models for ai_filters credentials
+        ai_creds = ai_filters.get("ai_credentials") if isinstance(ai_filters, dict) else None
+        if ai_creds:
+            ai_creds["avalible_providers"] = AVALIBLE_PROVIDERS
+            provider = ai_creds.get("provider", "")
+            api_key = ai_creds.get("api_key", "")
+            if provider and api_key:
+                try:
+                    models = await fetch_available_models(provider, api_key)
+                    ai_creds["avalible_models"] = models
+                except Exception:
+                    logger.warning("Failed to fetch models for ai_filters, keeping empty list", exc_info=True)
+                    ai_creds["avalible_models"] = []
+            else:
+                ai_creds["avalible_models"] = []
+        # Ensure score has a default
+        if ai_filters.get("score") is None:
+            ai_filters["score"] = 5
     else:
         ai_filters = {
             "ai_credentials": {
@@ -128,6 +147,7 @@ async def get_settings(
             },
             "filter_promt": "Нужно написать дефолтный промт и сюда вставлять",
             "cost": {"from_": 0, "to_": 0},
+            "score": 5,
         }
 
 

@@ -224,3 +224,69 @@ async def generate_ai_response(
 
     logger.error("All AI models failed: %s", last_error)
     return None
+
+
+async def score_project_relevance(
+    project_title: str,
+    project_description: str,
+    profile_text: str,
+    filter_promt: str,
+    api_key: str,
+    provider: str,
+    avalible_providers: list[str],
+    model: str,
+) -> int:
+    """
+    Ask AI to rate how relevant a project is for the developer on a scale of 0-10.
+
+    Sends profile, project details, and filter criteria to the AI.
+    Returns an integer 0-10, or 0 on any error.
+    """
+    if not api_key or not model:
+        logger.warning("AI scoring skipped: missing api_key or model")
+        return 0
+
+    system_prompt = (
+        "Ты — система оценки релевантности проектов. "
+        "Оцени, насколько проект подходит разработчику, исходя из его профиля и критериев фильтрации. "
+        "Верни ТОЛЬКО одну цифру от 0 до 10, где 0 — совсем не подходит, 10 — идеально подходит. "
+        "Ничего не пиши кроме цифры."
+    )
+
+    user_prompt = (
+        f"Профиль разработчика:\n{profile_text}\n\n"
+        f"Название проекта: {project_title}\n\n"
+        f"Описание проекта:\n{project_description}\n\n"
+        f"Критерии фильтрации:\n{filter_promt}\n\n"
+        "Оцени релевантность проекта от 0 до 10 одной цифрой:"
+    )
+
+    provider_order = _get_provider_order(provider, avalible_providers)
+
+    try:
+        result = await _call_ai_api(
+            api_key=api_key,
+            model=model,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            provider_order=provider_order,
+        )
+
+        if result is None:
+            logger.warning("AI scoring returned None for project '%s'", project_title)
+            return 0
+
+        # Extract the first number from the response (0-10)
+        match = re.search(r'\b(10|[0-9])\b', result.strip())
+        if match:
+            score = int(match.group(1))
+            score = max(0, min(10, score))
+            logger.info("AI scored project '%s': %d/10", project_title, score)
+            return score
+
+        logger.warning("Could not parse score from AI response: '%s'", result[:200])
+        return 0
+
+    except Exception:
+        logger.exception("AI scoring failed for project '%s'", project_title)
+        return 0
