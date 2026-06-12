@@ -157,7 +157,7 @@ export const Select = ({
             type="text"
             value={filterValue}
             onChange={(e) => setFilterValue(e.target.value)}
-            placeholder="Поиск..."
+            placeholder={placeholder}
             className="w-full border-b-gray-500 border-b focus:outline-none focus:border-b-gray-200"
           />
           <span className="ml-2.5 custom-select-arrow">
