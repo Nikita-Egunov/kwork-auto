@@ -16,8 +16,6 @@ logger = logging.getLogger(__name__)
 
 KWORK_PROJECTS_URL = f"{app_settings.kwork_url}/projects"
 
-_DEFAULT_MIN_MATCH_SCORE = 3
-
 
 def parse_time_remaining(text: str | None) -> timedelta | None:
     """
@@ -47,15 +45,6 @@ def parse_time_remaining(text: str | None) -> timedelta | None:
         return None
 
     return timedelta(days=days, hours=hours, minutes=minutes)
-
-
-def _score_keyword_match(title: str, text: str, keywords: list[str]) -> int:
-    combined = (title + " " + text).lower()
-    score = 0
-    for kw in keywords:
-        if kw.lower() in combined:
-            score += 1
-    return score
 
 
 async def scrape_and_save_announcements(
@@ -399,47 +388,89 @@ async def _apply_ai_filters(
     projects: list[dict[str, Any]],
     settings_row: Settings,
 ) -> list[dict[str, Any]]:
+    """
+    Filter projects using AI-based relevance scoring.
+
+    - Reads profile, filter_promt, score threshold from settings
+    - For each project, asks AI to rate relevance 0-10
+    - Keeps only projects with AI score >= threshold
+    - Falls back to keeping all projects if AI is not configured
+    """
+    from app.services.ai_response_service import score_project_relevance
+
     ai_filters = settings_row.ai_filters
     if not ai_filters:
         logger.warning("AI filtering enabled but ai_filters not configured")
         return projects
 
+    ai_creds = ai_filters.get("ai_credentials") if isinstance(ai_filters, dict) else None
+    if not ai_creds:
+        logger.warning("AI filtering enabled but ai_credentials not configured")
+        return projects
+
+    api_key = ai_creds.get("api_key") or ""
+    provider = ai_creds.get("provider") or ""
+    model = ai_creds.get("model") or ""
+    avalible_providers = ai_creds.get("avalible_providers") or []
+
+    if not api_key or not model:
+        logger.warning("AI filtering skipped: missing api_key or model in ai_filters")
+        return projects
+
     filter_promt = ai_filters.get("filter_promt", "")
+    score_threshold = ai_filters.get("score")
+    if score_threshold is None:
+        score_threshold = 5
+    profile_text = settings_row.profile or ""
+
+    # Also apply cost filter from ai_filters
     cost = ai_filters.get("cost")
-    filtered = projects
 
-    if filter_promt:
-        keywords = [w.strip().lower() for w in re.split(r"[,\s]+", filter_promt) if len(w.strip()) > 1]
-        if keywords:
-            scored: list[tuple[dict[str, Any], int]] = []
-            for proj in filtered:
-                score = _score_keyword_match(proj.get("title", ""), proj.get("text", ""), keywords)
-                scored.append((proj, score))
-                if score < min(_DEFAULT_MIN_MATCH_SCORE, len(keywords)):
-                    logger.debug("Project %d failed AI keyword filter. Title: %s, Score: %d/%d",
-                               proj.get("id"), proj.get("title"), score, len(keywords))
-                    logger.debug("AI keywords: %s. Project text: %s", keywords, (proj.get("title", "") + " " + proj.get("text", ""))[:100] + "...")
+    # Score all projects in parallel
+    tasks = [
+        score_project_relevance(
+            project_title=p.get("title", ""),
+            project_description=p.get("text", ""),
+            profile_text=profile_text,
+            filter_promt=filter_promt,
+            api_key=api_key,
+            provider=provider,
+            avalible_providers=avalible_providers,
+            model=model,
+        )
+        for p in projects
+    ]
+    scores = await asyncio.gather(*tasks, return_exceptions=True)
 
-            min_score = min(_DEFAULT_MIN_MATCH_SCORE, len(keywords))
-            filtered = [p for p, s in scored if s >= min_score]
-            logger.info("AI prompt match: %d -> %d projects (min_score=%d)", len(projects), len(filtered), min_score)
+    filtered: list[dict[str, Any]] = []
+    for proj, ai_score in zip(projects, scores):
+        if isinstance(ai_score, Exception):
+            logger.warning("AI scoring failed for project %d: %s", proj.get("id"), ai_score)
+            ai_score = 0
 
-    if cost:
-        cost_from = cost.get("from")
-        cost_to = cost.get("to")
-        def matches_cost(proj: dict[str, Any]) -> bool:
+        if ai_score < score_threshold:
+            logger.debug(
+                "Project %d filtered out: AI score %d < threshold %d. Title: %s",
+                proj.get("id"), ai_score, score_threshold, proj.get("title"),
+            )
+            continue
+
+        # Cost filter
+        if cost:
             price = proj.get("cost", 0)
+            cost_from = cost.get("from")
+            cost_to = cost.get("to")
             if cost_from is not None and price < cost_from:
-                logger.debug("Project %d failed AI cost filter (too low). Price: %d, Min: %d", proj.get("id"), price, cost_from)
-                return False
+                logger.debug("Project %d filtered out by cost (too low): %d < %d", proj.get("id"), price, cost_from)
+                continue
             if cost_to is not None and price > cost_to:
-                logger.debug("Project %d failed AI cost filter (too high). Price: %d, Max: %d", proj.get("id"), price, cost_to)
-                return False
-            return True
-        filtered = [p for p in filtered if matches_cost(p)]
-        logger.info("AI cost filter: %d -> %d projects", len(projects), len(filtered))
+                logger.debug("Project %d filtered out by cost (too high): %d > %d", proj.get("id"), price, cost_to)
+                continue
 
-    logger.info("AI filter: %d -> %d projects", len(projects), len(filtered))
+        logger.info("Project %d passed AI filter: score=%d/10 (threshold=%d)", proj.get("id"), ai_score, score_threshold)
+        filtered.append(proj)
+
+    logger.info("AI filter: %d -> %d projects (threshold=%d)", len(projects), len(filtered), score_threshold)
     return filtered
 
 

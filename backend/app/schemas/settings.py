@@ -57,12 +57,14 @@ class AiFilters(CamelCaseModel):
     ai_credentials: AiCredentials | None = None
     filter_promt: str | None = None
     cost: CostRange | None = None
+    score: int = 5
 
 
 class AiFiltersUpdate(CamelCaseModel):
     ai_credentials: AiCredentialsUpdate | None = None
     filter_promt: str | None = None
     cost: CostRange | None = None
+    score: int | None = None
 
 
 class SettingsResponse(CamelCaseModel):
