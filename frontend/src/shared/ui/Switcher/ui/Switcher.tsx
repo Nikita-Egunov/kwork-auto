@@ -15,7 +15,10 @@ export const Switcher = ({
   const [isSwitched, setIsSwitched] = useState(isSwitch)
 
   const handelClick = () => {
-    if (onClick) onClick()
+    if (onClick) {
+      onClick()
+      return
+    }
 
     setIsSwitched(prev => !prev)
   }
@@ -25,7 +28,7 @@ export const Switcher = ({
       <span className='w-full h-full block bg-white/30 rounded-full'>
         <span className={cn(
           'block w-6.75 aspect-square transition-all duration-300 bg-white rounded-full',
-          isSwitched && 'transform translate-x-full'
+          (isSwitched || isSwitch) && 'transform translate-x-full'
         )}></span>
       </span>
     </span>

@@ -34,5 +34,6 @@ export interface SettingsData {
       from: number;
       to: number;
     };
+    score: number
   };
 }

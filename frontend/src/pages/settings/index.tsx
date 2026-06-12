@@ -17,7 +17,7 @@ export const SettingsPage: React.FC = () => {
     getSettings()
   }, [])
 
-  const [isSwitched, setIsSwitched] = useState<boolean>(settings?.useAiToFilter || true);
+  const [isSwitched, setIsSwitched] = useState<boolean>(false);
   const [formData, setFormData] = useState({
     apiKey: '',
     aiProvider: '',
@@ -31,6 +31,8 @@ export const SettingsPage: React.FC = () => {
     aiPrompt: '',
     priceFrom: '',
     priceTo: '',
+    score: '',
+    isSwitched: false,
   });
 
 
@@ -50,8 +52,17 @@ export const SettingsPage: React.FC = () => {
           aiPrompt: settings?.aiFilters?.filterPromt || '',
           priceFrom: settings?.filters?.cost?.from?.toString() || '',
           priceTo: settings?.filters?.cost?.to?.toString() || '',
+          score: settings.aiFilters.score?.toString() || '',
+          isSwitched: settings?.useAiToFilter || false,
         });
-        setIsSwitched(settings?.useAiToFilter ?? true);
+      }, 0);
+    }
+  }, [settings, isInitialized]);
+
+  useEffect(() => {
+    if (settings && !isInitialized) {
+      setTimeout(() => {
+        setIsSwitched(settings?.useAiToFilter || false);
         setIsInitialized(true); // ВАЖНО: устанавливаем флаг инициализации
       }, 0);
     }
@@ -72,7 +83,7 @@ export const SettingsPage: React.FC = () => {
         profile: formData.profileDescription,
         systemPrompt: settings?.systemPrompt || '',
         userPrompt: formData.responseInfo,
-        useAiToFilter: isSwitched,
+        useAiToFilter: formData.isSwitched,
         filters: {
           keyWords: formData.keywords,
           cost: {
@@ -93,6 +104,7 @@ export const SettingsPage: React.FC = () => {
             from: Number(formData.priceFrom) || 0,
             to: Number(formData.priceTo) || 0,
           },
+          score: Number(formData.score) || 0,
         },
       };
       patchSettings(dataToSend);
@@ -208,9 +220,11 @@ export const SettingsPage: React.FC = () => {
         <div className="my-2.5">
           <div className="font-semibold text-[18px] mb-2.5 flex items-center gap-5 justify-between">
             Ai фильтрация{' '}
-            <Switcher isSwitched={isSwitched} onClick={() => setIsSwitched(prev => !prev)} />
+            <Switcher isSwitched={formData.isSwitched} onClick={() => {
+              setFormData(prev => ({ ...prev, isSwitched: !formData.isSwitched }))
+            }} />
           </div>
-          {isSwitched ? (
+          {formData.isSwitched ? (
             <>
               <div className="font-semibold text-[15px] mb-2.5">
                 Поиск с ИИ
@@ -257,7 +271,20 @@ export const SettingsPage: React.FC = () => {
                   />
                 </label>
               </div>
+              <label className='block'>
+                <div className="font-semibold text-[15px] mb-2.5">
+                  Минимальная оценка релевантности от ai
+                </div>
+                <Input
+                  placeholder='score'
+                  value={formData.score}
+                  onChange={(e) => setFormData(prev => ({ ...prev, score: e.target.value }))}
+                />
+              </label>
               <label className="block">
+                <div className="font-semibold text-[15px] mb-2.5">
+                  Промпт для фильтрации
+                </div>
                 <Textaria
                   value={formData.aiPrompt}
                   onChange={(e) => setFormData(prev => ({ ...prev, aiPrompt: e.target.value }))}
