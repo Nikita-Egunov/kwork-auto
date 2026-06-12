@@ -32,8 +32,14 @@ export const Select = ({
   const [selectedValue, setSelectedValue] = useState(value || '')
   const [highlightedIndex, setHighlightedIndex] = useState(-1)
   const selectRef = useRef<HTMLDivElement>(null)
-
   const selectedOption = options.find(option => option.value === selectedValue)
+  const [filterValue, setFilterValue] = useState(selectedOption ? selectedOption.label : '')
+
+  const filteredOptions = filterValue
+    ? options.filter(option =>
+      option.label.toLowerCase().includes(filterValue.toLowerCase())
+    )
+    : options
 
   const handleOptionClick = (optionValue: string) => {
     if (options.find(opt => opt.value === optionValue)?.disabled) return
@@ -57,20 +63,20 @@ export const Select = ({
         e.preventDefault()
         setHighlightedIndex(prev => {
           const nextIndex = prev + 1
-          return nextIndex >= options.length ? 0 : nextIndex
+          return nextIndex >= filteredOptions.length ? 0 : nextIndex
         })
         break
       case 'ArrowUp':
         e.preventDefault()
         setHighlightedIndex(prev => {
           const nextIndex = prev - 1
-          return nextIndex < 0 ? options.length - 1 : nextIndex
+          return nextIndex < 0 ? filteredOptions.length - 1 : nextIndex
         })
         break
       case 'Enter':
         e.preventDefault()
         if (highlightedIndex >= 0) {
-          handleOptionClick(options[highlightedIndex].value)
+          handleOptionClick(filteredOptions[highlightedIndex].value)
         }
         break
       case 'Escape':
@@ -101,6 +107,24 @@ export const Select = ({
     }
   }, [value])
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setHighlightedIndex(-1)
+    }, 0)
+    return () => clearTimeout(timer)
+  }, [filterValue])
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (selectedOption) {
+        setFilterValue(selectedOption.label)
+      } else {
+        setFilterValue('')
+      }
+    }, 0)
+    return () => clearTimeout(timer)
+  }, [selectedValue])
+
   return (
     <div className={cn(
 
@@ -129,9 +153,13 @@ export const Select = ({
           aria-haspopup="listbox"
           aria-expanded={isOpen}
         >
-          <span className="custom-select-value">
-            {selectedOption ? selectedOption.label : placeholder}
-          </span>
+          <input
+            type="text"
+            value={filterValue}
+            onChange={(e) => setFilterValue(e.target.value)}
+            placeholder="Поиск..."
+            className="w-full border-b-gray-500 border-b focus:outline-none focus:border-b-gray-200"
+          />
           <span className="ml-2.5 custom-select-arrow">
             {isOpen ? (
               <svg width="31" height="16" viewBox="0 0 31 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -148,7 +176,7 @@ export const Select = ({
         {isOpen && (
           <div className='relative'>
             <ul className="custom-select-options max-h-75 scrollbar-thin scrollbar-track-gray-500 scrollbar-thumb-gray-300/60 overflow-y-auto border border-gray-500 w-full bg-gray-700 p-2.5 rounded-2xl absolute top-0 left-0 mt-1.25" role="listbox">
-              {options.map((option, index) => (
+              {filteredOptions.map((option, index) => (
                 <li
                   key={option.value}
                   className={cn(
