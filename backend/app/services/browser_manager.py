@@ -18,20 +18,22 @@ class BrowserManager:
         self._context: BrowserContext | None = None
         self._heartbeat_task: asyncio.Task[None] | None = None
         self._ready = False
+        self._start_lock = asyncio.Lock()
 
     @property
     def is_ready(self) -> bool:
         return self._ready
 
     async def start(self, storage_state: dict[str, Any] | None = None) -> None:
-        if self._playwright is not None:
-            return
+        async with self._start_lock:
+            if self._playwright is not None:
+                return
 
-        self._playwright = await async_playwright().start()
-        self._browser = await self._playwright.chromium.launch(
-            headless=True,
-            args=["--no-sandbox", "--disable-setuid-sandbox", "--disable-gpu"],
-        )
+            self._playwright = await async_playwright().start()
+            self._browser = await self._playwright.chromium.launch(
+                headless=True,
+                args=["--no-sandbox", "--disable-setuid-sandbox", "--disable-gpu"],
+            )
 
         kwargs: dict[str, Any] = {
             "viewport": {"width": 1280, "height": 720},

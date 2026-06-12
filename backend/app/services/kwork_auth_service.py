@@ -73,8 +73,10 @@ async def login_to_kwork(login: str, password: str) -> dict[str, Any]:
         await page.route("**/api/user/login", _handle_route)
         await submit_btn.click()
 
-        await asyncio.wait_for(body_read.wait(), timeout=20.0)
-        await page.unroute("**/api/user/login")
+        try:
+            await asyncio.wait_for(body_read.wait(), timeout=20.0)
+        finally:
+            await page.unroute("**/api/user/login")
 
         cookies = await browser_manager.get_cookies_dict()
         storage_state = await browser_manager.get_storage_state()

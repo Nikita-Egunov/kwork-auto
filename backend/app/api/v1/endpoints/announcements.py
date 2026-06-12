@@ -1,6 +1,6 @@
 import logging
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Path
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import get_current_user
@@ -20,7 +20,7 @@ router = APIRouter(dependencies=[Depends(get_current_user)])
 
 @router.get("/announcements/{page}", response_model=AnnouncementsListResponse)
 async def list_announcements(
-    page: int,
+    page: int = Path(..., ge=1, description="Page number (1-based)"),
     session: AsyncSession = Depends(get_session),
 ) -> AnnouncementsListResponse:
     announcements, total, responses_count, disable_refresh = await fetch_and_get_announcements(
