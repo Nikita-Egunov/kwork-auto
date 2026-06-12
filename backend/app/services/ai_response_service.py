@@ -6,8 +6,12 @@ import httpx
 
 logger = logging.getLogger(__name__)
 
-# OpenRouter is used as the AI gateway for all requests
-OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1/chat/completions"
+# API endpoints for each supported provider (all use OpenAI-compatible format)
+_PROVIDER_URLS: dict[str, str] = {
+    "OpenRouter": "https://openrouter.ai/api/v1/chat/completions",
+    "OpenAI": "https://api.openai.com/v1/chat/completions",
+    "MistralAi": "https://api.mistral.ai/v1/chat/completions",
+}
 
 # Словарь замены английских технических терминов на русские аналоги
 _RU_REPLACEMENTS = {
@@ -95,9 +99,20 @@ async def _call_ai_api(
     model: str,
     system_prompt: str,
     user_prompt: str,
+    provider: str,
     provider_order: list[str] | None = None,
 ) -> str | None:
-    """Call the OpenRouter AI API and return the generated text."""
+    """Call the selected provider's AI API and return the generated text.
+
+    Routes to the correct API endpoint based on the provider parameter.
+    All supported providers (OpenAI, MistralAI, OpenRouter) use the same
+    OpenAI-compatible request/response format.
+    """
+    base_url = _PROVIDER_URLS.get(provider)
+    if not base_url:
+        logger.error("Unknown AI provider: %s", provider)
+        return None
+
     payload: dict[str, Any] = {
         "model": model,
         "messages": [
@@ -106,8 +121,8 @@ async def _call_ai_api(
         ],
     }
 
-    # Add provider routing for OpenRouter
-    if provider_order:
+    # OpenRouter-specific: provider routing for fallback chain
+    if provider == "OpenRouter" and provider_order:
         payload["provider"] = {
             "order": provider_order,
             "allow_fallbacks": True,
@@ -116,7 +131,7 @@ async def _call_ai_api(
     try:
         async with httpx.AsyncClient() as client:
             response = await client.post(
-                url=OPENROUTER_BASE_URL,
+                url=base_url,
                 headers={
                     "Authorization": f"Bearer {api_key.strip()}",
                     "Content-Type": "application/json",
@@ -208,6 +223,7 @@ async def generate_ai_response(
             model=attempt_model,
             system_prompt=system_prompt,
             user_prompt=formatted_user_prompt,
+            provider=provider,
             provider_order=provider_order,
         )
 
@@ -269,6 +285,7 @@ async def score_project_relevance(
             model=model,
             system_prompt=system_prompt,
             user_prompt=user_prompt,
+            provider=provider,
             provider_order=provider_order,
         )
 

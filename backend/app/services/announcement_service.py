@@ -121,7 +121,8 @@ async def send_kwork_offer(
                 resp_json = json.loads(resp.text)
                 return bool(resp_json.get("success"))
             except json.JSONDecodeError:
-                return resp.is_success
+                logger.warning("Kwork API returned non-JSON response: %s", body_text)
+                return False
         except httpx.HTTPError as exc:
             logger.error("Failed to send Kwork offer: %s", exc)
             return False

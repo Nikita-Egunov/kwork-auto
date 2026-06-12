@@ -43,7 +43,7 @@ async def patch_user_settings(
     # Update settings fields (Settings table)
     update_kwargs = {}
     if body.text_ai_credentials is not None:
-        creds = body.text_ai_credentials.model_dump()
+        creds = body.text_ai_credentials.model_dump(exclude_none=True)
         # Strip hardcoded/fetched fields — client cannot change these
         creds.pop("avalible_providers", None)
         creds.pop("avalible_models", None)
@@ -57,7 +57,7 @@ async def patch_user_settings(
     if body.use_ai_to_filter is not None:
         update_kwargs["use_ai_to_filter"] = body.use_ai_to_filter
     if body.filters is not None:
-        update_kwargs["filters"] = body.filters.model_dump()
+        update_kwargs["filters"] = body.filters.model_dump(exclude_none=True)
     if body.ai_filters is not None:
         af = body.ai_filters.model_dump(exclude_none=True)
         # Strip hardcoded/fetched fields from nested ai_credentials

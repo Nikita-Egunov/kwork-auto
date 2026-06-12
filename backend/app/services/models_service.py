@@ -24,7 +24,7 @@ def _extract_model_ids(data: dict[str, Any]) -> list[str]:
     All supported providers follow the OpenAI-compatible format:
     {"data": [{"id": "model-name", ...}, ...]}
     """
-    models = data.get("data", [])
+    models = data.get("data") or []
     return [m["id"] for m in models if isinstance(m, dict) and "id" in m]
 
 

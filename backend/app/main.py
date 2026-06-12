@@ -17,7 +17,6 @@ from app.services.browser_manager import browser_manager
 from app.services.settings_service import ensure_default_settings
 from app.services.announcement_service import cleanup_expired_announcements_loop
 import logging
-from fastapi.middleware.cors import CORSMiddleware
 
 logger = logging.getLogger(__name__)
 
