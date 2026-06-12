@@ -139,14 +139,20 @@ export const WorkList = () => {
           )}
 
           {/* Элемент-триггер для подгрузки следующей страницы */}
-          {hasMore && !isLoading && allAnnouncements.length > 0 && (
+          {hasMore && !isLoading && (
             <div ref={observerRef} className='h-10' />
           )}
 
           {/* Сообщение о конце списка */}
           {!hasMore && allAnnouncements.length > 0 && (
             <div className='text-center py-4 text-gray-400 text-sm'>
-              Вы просмотрели все объявления
+              <p>
+                Вы просмотрели все объявления доступные сейчас.
+              </p>
+              <div className='flex gap-2.5'>
+                <Link to='/settings' className='p-2.5 block border border-gray-500 rounded-2xl text-center'>Изменить фильтры в настройках</Link>
+
+              </div>
             </div>
           )}
         </>
@@ -165,13 +171,6 @@ export const WorkList = () => {
           }}>Обновить страницу</button>
         </div>
       ))}
-
-      {!isLoading && allAnnouncements.length === 0 && !error && (
-        <div className='absolute top-1/2 left-1/2 -translate-1/2 space-y-2.5'>
-          <p className='text-3xl font-bold text-center'>Ничего не найдено под ваши фильтры</p>
-          <Link to='/settings' className='p-2.5 block border border-gray-500 rounded-2xl text-center'>Изменить в настройках</Link>
-        </div>
-      )}
     </div>
   );
 };
