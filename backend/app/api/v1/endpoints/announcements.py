@@ -52,7 +52,7 @@ async def announcements_action(
     if not body.response:
         return AnnouncementActionResponse(message="response is required when approve is true")
 
-    success, error = await send_offer_action(session, body.id, body.response)
+    success, error = await send_offer_action(session, body.id, body.response, body.price)
     if not success:
         return AnnouncementActionResponse(message=error)
 
