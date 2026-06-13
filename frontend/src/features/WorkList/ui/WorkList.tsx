@@ -13,6 +13,7 @@ export const WorkList = () => {
   const [allAnnouncements, setAllAnnouncements] = React.useState<Announcement[]>([])
   const [hasMore, setHasMore] = React.useState(true)
   const [isFirstPageLoading, setIsFirstPageLoading] = React.useState(true)
+  const [isAuthError, setIsAuthError] = React.useState(false)
   const emptyResponseCount = useRef(0)
 
   const handleLogin = () => {
@@ -21,17 +22,17 @@ export const WorkList = () => {
   }
 
   const loadMore = useCallback(() => {
-    if (isLoading || !hasMore) return
+    if (isLoading || !hasMore || isAuthError) return
     const nextPage = currentPageRef.current + 1
     currentPageRef.current = nextPage
     getAnnouncements(nextPage)
-  }, [isLoading, hasMore, getAnnouncements])
+  }, [isLoading, hasMore, getAnnouncements, isAuthError])
 
   // Intersection Observer для бесконечного скролла
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting && !isLoading && hasMore) {
+        if (entries[0].isIntersecting && !isLoading && hasMore && !isAuthError) {
           loadMore()
         }
       },
@@ -47,7 +48,7 @@ export const WorkList = () => {
         observer.unobserve(observerRef.current)
       }
     }
-  }, [isLoading, hasMore, loadMore])
+  }, [isLoading, hasMore, loadMore, isAuthError])
 
   // Первоначальная загрузка
   useEffect(() => {
@@ -56,6 +57,7 @@ export const WorkList = () => {
       setIsFirstPageLoading(true)
       setAllAnnouncements([])
       setHasMore(true)
+      setIsAuthError(false)
     }, 0);
     getAnnouncements(1)
   }, [])
@@ -68,6 +70,16 @@ export const WorkList = () => {
       }, 0);
     }
   }, [isLoading, isFirstPageLoading])
+
+  // Обработка ошибки авторизации
+  useEffect(() => {
+    if (statusCode === 401 && error) {
+      setTimeout(() => {
+        setIsAuthError(true)
+        setHasMore(false)
+      }, 0);
+    }
+  }, [statusCode, error])
 
   // Обновляем список при получении новых данных
   useEffect(() => {
@@ -139,19 +151,18 @@ export const WorkList = () => {
           )}
 
           {/* Элемент-триггер для подгрузки следующей страницы */}
-          {hasMore && !isLoading && (
+          {hasMore && !isLoading && !isAuthError && (
             <div ref={observerRef} className='h-10' />
           )}
 
           {/* Сообщение о конце списка */}
-          {!hasMore && allAnnouncements.length > 0 && (
+          {!hasMore && allAnnouncements.length > 0 && !isAuthError && (
             <div className='text-center py-4 text-gray-400 text-sm'>
               <p>
                 Вы просмотрели все объявления доступные сейчас.
               </p>
               <div className='flex gap-2.5'>
                 <Link to='/settings' className='p-2.5 block border border-gray-500 rounded-2xl text-center'>Изменить фильтры в настройках</Link>
-
               </div>
             </div>
           )}
