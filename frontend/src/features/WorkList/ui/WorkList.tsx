@@ -16,6 +16,10 @@ export const WorkList = () => {
   const [isAuthError, setIsAuthError] = React.useState(false)
   const emptyResponseCount = useRef(0)
 
+  const handleRemoveAnnouncement = (id: number) => {
+    setAllAnnouncements(prev => prev.filter(announcement => announcement.id !== id))
+  }
+
   const handleLogin = () => {
     localStorage.removeItem('token')
     navigate('/login')
@@ -138,6 +142,7 @@ export const WorkList = () => {
                     console.log('Text aria changed', e.target.value);
                   }}
                   id={announcement.id}
+                  onRemove={handleRemoveAnnouncement}
                 />
               </li>
             ))}

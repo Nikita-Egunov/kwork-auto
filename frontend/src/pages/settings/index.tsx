@@ -165,7 +165,7 @@ export const SettingsPage: React.FC = () => {
               value={formData.apiKey}
               onChange={(e) => setFormData(prev => ({ ...prev, apiKey: e.target.value }))}
               className="w-full"
-              placeholder="Плейсхолдер"
+              placeholder="Api ключ"
             />
           </label>
           <label>
@@ -239,7 +239,7 @@ export const SettingsPage: React.FC = () => {
                     value={formData.aiSearchApiKey}
                     onChange={(e) => setFormData(prev => ({ ...prev, aiSearchApiKey: e.target.value }))}
                     className="w-full"
-                    placeholder=" Плейсхолдер"
+                    placeholder="Api ключ"
                   />
                 </label>
                 <label>

@@ -4,18 +4,23 @@ import useBreakpoints from '@/shared/hooks';
 import cn from '@/shared/lib';
 import Textarea from '@/shared/ui';
 import Approve from '@/shared/ui/Approve';
+import Input from '@/shared/ui/Input';
 import Refresh from '@/shared/ui/Refresh';
 import Reject from '@/shared/ui/Reject';
 import React, { useEffect, useState } from 'react';
 
 interface AnnouncementProps {
-  cost: number;
+  cost: {
+    min: number;
+    max: number;
+  };
   title: string;
   text: string;
   response?: string;
   disableRefresh: boolean;
   id: number;
   onTextAriaChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+  onRemove?: (id: number) => void;
 }
 
 export const Announcement = ({
@@ -25,7 +30,8 @@ export const Announcement = ({
   response,
   disableRefresh,
   onTextAriaChange,
-  id
+  id,
+  onRemove
 }: AnnouncementProps) => {
   const [fontSize, setFontSize] = useState(18);
   const [maxChars, setMaxChars] = useState(70);
@@ -36,6 +42,7 @@ export const Announcement = ({
   const { action } = useAnnouncements()
   const { aiResponseData, error, getAiResponse, isLoading } = useAiResponse()
   const [isVisible, setIsVisible] = useState(true)
+  const [costS, setCostS] = useState(cost.min)
 
   const handleTextAriaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     settextAriaValue(e.target.value);
@@ -60,10 +67,15 @@ export const Announcement = ({
     await action({
       approve: true,
       id: id,
-      response: textAriaValue
+      response: textAriaValue,
+      price: costS,
     })
 
-    setIsVisible(false)
+    if (onRemove) {
+      onRemove(id)
+    } else {
+      setIsVisible(false)
+    }
   }
 
   const handleReject = async () => {
@@ -72,7 +84,11 @@ export const Announcement = ({
       approve: false,
     })
 
-    setIsVisible(false)
+    if (onRemove) {
+      onRemove(id)
+    } else {
+      setIsVisible(false)
+    }
   }
 
 
@@ -127,15 +143,15 @@ export const Announcement = ({
             </svg>
           </button>
           <p
-            className="hidden sm:block font-bold"
+            className="hidden col-span-2 sm:block font-bold text-nowrap"
             style={{
               fontSize: `${fontSize}px`,
             }}
           >
-            {cost} ₽
+            {cost.min} ₽ - {cost.max} ₽
           </p>
           <h3
-            className="font-bold col-span-3 sm:col-span-2 lg:col-span-8"
+            className="font-bold col-span-3 sm:col-span-2 lg:col-span-6"
             style={{
               fontSize: `${fontSize}px`,
             }}
@@ -156,7 +172,7 @@ export const Announcement = ({
             </h3>
             <a target='_blank' href={`https://kwork.ru/projects/${id}/view`}>Ссылка</a>
           </div>
-          <p className="sm:hidden text-lg font-medium mb-2.5">Цена: {cost}₽</p>
+          <p className="sm:hidden text-lg font-medium mb-2.5">Цена: {cost.min} ₽ - {cost.max} ₽</p>
           <p>{text}</p>
           <div className="flex justify-between items-center mt-2.5 py-1">
             <h4 className="font-bold text-xl">Ваш отклик</h4>
@@ -174,6 +190,11 @@ export const Announcement = ({
             placeholder="Ваш отклик"
             value={textAriaValue}
             onChange={handleTextAriaChange}
+          />
+          <Input
+            placeholder='Цена'
+            value={costS}
+            onChange={e => setCostS(Number(e.target.value))}
           />
         </div>
       )}

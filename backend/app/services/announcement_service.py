@@ -132,6 +132,7 @@ async def send_offer_action(
     session: AsyncSession,
     announcement_id: int,
     response_text: str,
+    custom_price: int | None = None,
 ) -> tuple[bool, str]:
     announcement = await session.get(Announcement, announcement_id)
     if not announcement:
@@ -145,8 +146,12 @@ async def send_offer_action(
     if not user.csrf_user_token:
         return False, "Kwork session expired. Please login again."
 
-    price = announcement.price
-    offer_price = int(price) if price and int(price) > 0 else 5000
+    # Use custom price if provided, otherwise fall back to announcement price or default
+    if custom_price is not None and custom_price > 0:
+        offer_price = custom_price
+    else:
+        price = announcement.price
+        offer_price = int(price) if price and int(price) > 0 else 5000
 
     success = await send_kwork_offer(
         project_id=str(announcement.id),

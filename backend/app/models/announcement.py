@@ -1,8 +1,10 @@
 from datetime import datetime
 from decimal import Decimal
+import json
 
 from sqlalchemy import DateTime, Numeric, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.dialects.postgresql import JSONB
 
 from app.models.base import Base
 
@@ -13,7 +15,7 @@ class Announcement(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
     title: Mapped[str] = mapped_column(Text, nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
-    price: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
+    price: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     category: Mapped[str | None] = mapped_column(String(255), nullable=True)
     status: Mapped[str | None] = mapped_column(String(50), nullable=True, default="pending", index=True)
     url: Mapped[str | None] = mapped_column(String(512), nullable=True)

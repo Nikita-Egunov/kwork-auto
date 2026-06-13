@@ -208,10 +208,10 @@ async def scrape_and_save_announcements(
                         const title = a.innerText.trim();
                         const text = extractFullText(container);
 
-                        const [costLower, costHigher] = extractPrices(container);
-                        const cost = Math.floor((costLower + (costHigher || costLower)) / 2);
-                        const timeRemaining = extractTimeRemaining(container);
-                        results.push({id: parseInt(id), title: title, text: text, cost: cost, url: 'https://kwork.ru/projects/' + id, timeRemaining: timeRemaining});
+                     const [costLower, costHigher] = extractPrices(container);
+                     const cost = {min: costLower, max: costHigher || costLower};
+                     const timeRemaining = extractTimeRemaining(container);
+                     results.push({id: parseInt(id), title: title, text: text, cost: cost, url: 'https://kwork.ru/projects/' + id, timeRemaining: timeRemaining});
                     });
                     return results;
                 }
@@ -227,7 +227,7 @@ async def scrape_and_save_announcements(
                     const text = extractFullText(card);
 
                     const [costLower, costHigher] = extractPrices(card);
-                    const cost = Math.floor((costLower + (costHigher || costLower)) / 2);
+                    const cost = {min: costLower, max: costHigher || costLower};
                     const timeRemaining = extractTimeRemaining(card);
                     return {id: id, title: title, text: text, cost: cost, url: 'https://kwork.ru/projects/' + id, timeRemaining: timeRemaining};
                 }).filter(p => p && p.id);
@@ -246,7 +246,7 @@ async def scrape_and_save_announcements(
             "id": ann.id,
             "title": ann.title,
             "text": ann.description,
-            "cost": ann.price,
+            "cost": ann.price if ann.price else {"min": 0, "max": 0},
             "url": ann.url,
             "response": ann.response
         } for ann in existing_announcements]
@@ -288,11 +288,20 @@ async def scrape_and_save_announcements(
 
     # 7. Save new projects to DB
     for proj in filtered_new:
+        cost_obj = proj["cost"]
+        # Handle both old format (int) and new format (dict)
+        if isinstance(cost_obj, dict):
+            # For new format, save the object directly to database
+            price_value = cost_obj
+        else:
+            # For old format, convert to object format
+            price_value = {"min": cost_obj, "max": cost_obj} if isinstance(cost_obj, (int, float)) else {"min": 0, "max": 0}
+
         announcement = Announcement(
             id=proj["id"],
             title=proj["title"],
             description=proj["text"],
-            price=proj["cost"],
+            price=price_value,
             url=proj["url"],
             response=proj.get("response"),
             status="pending",
@@ -314,7 +323,7 @@ async def scrape_and_save_announcements(
         "id": item.id,
         "title": item.title,
         "text": item.description,
-        "cost": item.price,
+        "cost": item.price if item.price else {"min": 0, "max": 0},
         "url": item.url,
         "response": item.response
     } for item in page_items]
@@ -368,7 +377,12 @@ def _apply_keyword_filters(
         logger.info("Applying cost filter. Cost range: from=%s, to=%s", cost_from, cost_to)
         logger.info("Project costs before filtering: %s", [p.get("cost") for p in filtered])
         def matches_cost(proj: dict[str, Any]) -> bool:
-            price = proj.get("cost", 0)
+            cost_obj = proj.get("cost", {})
+            # Handle both old format (int) and new format (dict)
+            if isinstance(cost_obj, dict):
+                price = cost_obj.get("min", 0)
+            else:
+                price = cost_obj if isinstance(cost_obj, (int, float)) else 0
             if cost_from is not None and price < cost_from:
                 logger.debug("Project %d failed cost filter (too low). Price: %d, Min: %d", proj.get("id"), price, cost_from)
                 return False
@@ -457,7 +471,12 @@ async def _apply_ai_filters(
 
         # Cost filter
         if cost:
-            price = proj.get("cost", 0)
+            cost_obj = proj.get("cost", 0)
+            # Handle both old format (int) and new format (dict)
+            if isinstance(cost_obj, dict):
+                price = cost_obj.get("min", 0)
+            else:
+                price = cost_obj if isinstance(cost_obj, (int, float)) else 0
             cost_from = cost.get("from")
             cost_to = cost.get("to")
             if cost_from is not None and price < cost_from:
