@@ -14,9 +14,70 @@ datasource db {
 }
 
 model User {
-  id       String @id() @default(uuid())
-  login    String @unique
-  password String
+  id            String    @id() @default(uuid())
+  login         String    @unique
+  password      String
   csrfUserToken String
-  rorssqihek String
+  rorssqihek    String
+  settings      Setting[]
+  apiKeys       ApiKey[]
+}
+
+model Announcement {
+  id        String             @id() @unique()
+  minCost   Int?
+  budgetMin Int
+  budgetMax Int
+  title     String
+  text      String             @db.Text
+  response  String             @db.Text
+  status    AnnouncementStatus @default(pending)
+}
+
+enum AnnouncementStatus {
+  pending
+  reject
+  appruve
+}
+
+model Setting {
+  id     String @id() @default(uuid())
+  user   User   @relation(fields: [userId], references: [id])
+  userId String
+
+  textAiApiKey   ApiKey?    @relation("textAiSettings", fields: [textAiApiKeyId], references: [id])
+  textAiApiKeyId String?
+  textAiProvider Providers?
+  textModel      String?
+
+  profile    String? @db.Text
+  offerPromt String? @db.Text
+
+  useAiToFilter Boolean @default(false)
+  keyWords      String?
+  costFrom      Int     @default(0)
+  costTo        Int?
+
+  filterAiApiKey   ApiKey?    @relation("filterAiSettings", fields: [filterAiApiKeyId], references: [id])
+  filterAiApiKeyId String?
+  filterProvider   Providers?
+  filterModel      String?
+  filterPrompt     String?    @db.Text
+}
+
+model ApiKey {
+  id     String @id() @default(uuid())
+  value  String
+  user   User   @relation(fields: [userId], references: [id])
+  userId String
+
+  provider         Providers
+  textAiSettings   Setting[] @relation("textAiSettings")
+  filterAiSettings Setting[] @relation("filterAiSettings")
+}
+
+enum Providers {
+  OpenAI
+  MistralAi
+  OpenRouter
 }

@@ -1,6 +1,6 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { Browser, chromium } from '@playwright/test';
 import { ConfigService } from '@nestjs/config';
+import { Browser, chromium } from 'playwright';
 
 @Injectable()
 export class BrowserService implements OnModuleInit, OnModuleDestroy {
@@ -20,6 +20,15 @@ export class BrowserService implements OnModuleInit, OnModuleDestroy {
   private async initializeBrowser() {
     this.browser = await chromium.launch({
       headless: false,
+      args: [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-accelerated-2d-canvas',
+        '--no-first-run',
+        '--no-zygote',
+        '--disable-gpu',
+      ],
     });
   }
 

@@ -33,23 +33,7 @@ export class AuthService {
     try {
       const browser = await this.browserService.getBrowser();
       const context = await browser.newContext();
-      const page = await browser.newPage();
-
-      const responsePromise = page.waitForEvent(
-        'response',
-        async (response) => {
-          const url = response.url();
-          const headers = response.headers();
-
-          // 🎯 Ловим только ответы с Set-Cookie
-          if (headers['set-cookie']) {
-            this.logger.debug('🎯 Найден Set-Cookie в:', url);
-            this.logger.debug('🍪 Cookies:', headers['set-cookie']);
-            return true;
-          }
-          return false;
-        }
-      );
+      const page = await context.newPage();
 
       await page.goto(this.kworkUrl);
       await page.click('.login-js');
@@ -61,10 +45,7 @@ export class AuthService {
       await page.click('.auth-form__button');
 
       await page.waitForURL('**/seller');
-      this.logger.debug('Переход на страницу селлера завершён')
       await page.waitForLoadState('networkidle');
-
-      this.logger.debug('Страница селлера загрузилась');
 
       const cookies = await context.cookies();
 
@@ -104,7 +85,7 @@ export class AuthService {
         });
       }
 
-      // await this.browserService.closeAllPages();
+      await this.browserService.closeAllPages();
 
       return {
         token: csrfUserToken,
